@@ -16,6 +16,10 @@ const buttonVariants = cva(
         secondary: "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
+        vault: "bg-primary text-primary-foreground hover:bg-primary/85 shadow-vault font-semibold",
+        tile: "border border-border bg-card text-foreground hover:bg-accent hover:border-primary/40",
+        dock: "text-muted-foreground hover:text-foreground hover:bg-secondary data-[active=true]:text-primary data-[active=true]:bg-primary/10",
+        reward: "bg-gold/10 text-gold border border-gold/20 hover:bg-gold/20",
       },
       size: {
         default: "h-9 px-4 py-2",

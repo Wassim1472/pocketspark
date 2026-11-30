@@ -1,19 +1,53 @@
-export type Expense = { id: string; category: string; amount: number; time: string; day: string };
+export type SpendingIntent = 'need' | 'want';
+export type Expense = { id: string; category: string; amount: number; time: string; day: string; intent?: SpendingIntent };
+export type FinancialProfile = { monthlyIncome: number | null; workHours: number | null; fixedCosts: number | null };
+export type Temptation = { id: string; category: string; amount: number; createdAt: string; claimedAt: string | null };
+export type CheckIn = { day: string; answer: string };
 export type Deposit = { id: string; day: string; amount: number; spent: number; allowance: number };
 export type Wallet = {
   version: 1; onboarded: boolean; currency: string; budget: number; day: string;
   expenses: Expense[]; deposits: Deposit[]; streak: number; bestStreak: number;
   dayStartStreak: number; xp: number; coins: number; theme: string; unlocked: string[];
-  muted: boolean; customCategories: string[];
+  muted: boolean; customCategories: string[]; profile: FinancialProfile; temptations: Temptation[]; checkIns: CheckIn[];
 };
 export const round = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 export function dayKey(date = new Date()) { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
 export function nextDay(day: string) { const d = new Date(`${day}T12:00:00`); d.setDate(d.getDate() + 1); return dayKey(d); }
-export function initialWallet(): Wallet { return { version: 1, onboarded: false, currency: '$', budget: 1500, day: dayKey(), expenses: [], deposits: [], streak: 0, bestStreak: 0, dayStartStreak: 0, xp: 0, coins: 0, theme: 'emerald', unlocked: ['emerald'], muted: true, customCategories: [] }; }
-export const allowance = (s: Wallet) => round(s.budget / 30);
+export function initialWallet(): Wallet { return { version: 1, onboarded: false, currency: '$', budget: 1500, day: dayKey(), expenses: [], deposits: [], streak: 0, bestStreak: 0, dayStartStreak: 0, xp: 0, coins: 0, theme: 'emerald', unlocked: ['emerald'], muted: true, customCategories: [], profile: { monthlyIncome: null, workHours: null, fixedCosts: null }, temptations: [], checkIns: [] }; }
+export const allowance = (s: Wallet) => round(s.profile.monthlyIncome !== null && s.profile.fixedCosts !== null ? Math.max(0, s.profile.monthlyIncome - s.profile.fixedCosts) / 30 : s.budget / 30);
+export const hourlyWage = (s: Wallet) => s.profile.monthlyIncome !== null && s.profile.workHours !== null && s.profile.workHours > 0 ? s.profile.monthlyIncome / (s.profile.workHours * 52 / 12) : null;
+export const lifeMinutes = (s: Wallet, amount: number) => { const wage = hourlyWage(s); return wage !== null && wage > 0 ? amount / wage * 60 : null; };
+export const futureValue = (amount: number) => round(amount * Math.pow(1.08, 10));
 export const spentToday = (s: Wallet) => round(s.expenses.filter(e => e.day === s.day).reduce((n, e) => n + e.amount, 0));
 export const remaining = (s: Wallet) => round(allowance(s) - spentToday(s));
-export const vaultTotal = (s: Wallet) => round(s.deposits.reduce((n, d) => n + d.amount, 0));
+export const vaultTotal = (s: Wallet) => round(s.deposits.reduce((n, d) => n + d.amount, 0) + s.temptations.filter(t => t.claimedAt !== null).reduce((n, t) => n + t.amount, 0));
+export const freedomDays = (s: Wallet) => s.profile.fixedCosts !== null && s.profile.fixedCosts > 0 ? vaultTotal(s) / (s.profile.fixedCosts / 30) : null;
+export const coolOffMs = 48 * 60 * 60 * 1000;
+export function parkTemptation(s: Wallet, item: Temptation): Wallet {
+  if (!Number.isFinite(item.amount) || item.amount <= 0 || !Number.isFinite(Date.parse(item.createdAt)) || item.claimedAt !== null || s.temptations.some(t => t.id === item.id)) return s;
+  return { ...s, temptations: [item, ...s.temptations] };
+}
+export function claimTemptation(s: Wallet, id: string, now: string, resisted = false): Wallet {
+  const item = s.temptations.find(t => t.id === id);
+  const time = Date.parse(now);
+  if (!item || item.claimedAt !== null || !Number.isFinite(time) || time < Date.parse(item.createdAt) || (!resisted && time - Date.parse(item.createdAt) < coolOffMs)) return s;
+  return { ...s, temptations: s.temptations.map(t => t.id === id ? { ...t, claimedAt: now } : t), xp: s.xp + 100, coins: s.coins + 100 };
+}
+export function completeCheckIn(s: Wallet, answer: string): Wallet {
+  if (!answer.trim() || s.checkIns.some(c => c.day === s.day)) return s;
+  return { ...s, checkIns: [{ day: s.day, answer }, ...s.checkIns], xp: s.xp + 25, coins: s.coins + 25 };
+}
+export const vaultLevels = [
+  { id: 'starter', name: 'Starter Safe', threshold: 0 },
+  { id: 'bronze', name: 'Bronze Safe', threshold: 50 },
+  { id: 'titanium', name: 'Titanium Vault', threshold: 250 },
+  { id: 'gold', name: 'Gold Reserve', threshold: 1000 },
+  { id: 'sovereign', name: 'Sovereign Treasury', threshold: 5000 },
+] as const;
+export function vaultLevel(amount: number) { return [...vaultLevels].reverse().find(l => amount >= l.threshold) ?? vaultLevels[0]; }
+export function defaultIntent(category: string): SpendingIntent {
+  return ['Groceries', 'Fuel/Gas', 'Parking', 'Public Transit', 'Car Maintenance', 'Tolls', 'Pharmacy & Meds', 'Doctor/Dental', 'Mobile Data/Internet', 'Utilities', 'Laundry/Dry Clean', 'Stationery', 'Pet Supplies'].includes(category) ? 'need' : 'want';
+}
 export function logExpense(s: Wallet, e: Expense): Wallet {
   const expenses = [e, ...s.expenses];
   const over = expenses.filter(x => x.day === s.day).reduce((n, x) => n + x.amount, 0) > allowance(s);
@@ -50,6 +84,11 @@ export function readWallet(raw: string | null): Wallet {
   if (!raw) return initialWallet();
   try { const s = JSON.parse(raw) as Wallet;
     if (s.version !== 1 || !Number.isFinite(s.budget) || s.budget <= 0 || typeof s.currency !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s.day) || !Array.isArray(s.expenses) || !Array.isArray(s.deposits) || !Array.isArray(s.unlocked) || !Array.isArray(s.customCategories)) return initialWallet();
-    return catchUp({ ...initialWallet(), ...s }, dayKey());
+    const base = initialWallet();
+    const numberOrNull = (value: unknown, positive = false) => typeof value === 'number' && Number.isFinite(value) && (positive ? value > 0 : value >= 0) ? value : null;
+    const profile = { monthlyIncome: numberOrNull(s.profile?.monthlyIncome, true), workHours: numberOrNull(s.profile?.workHours, true), fixedCosts: numberOrNull(s.profile?.fixedCosts) };
+    const temptations = Array.isArray(s.temptations) ? s.temptations.filter(t => typeof t.id === 'string' && typeof t.category === 'string' && Number.isFinite(t.amount) && t.amount > 0 && Number.isFinite(Date.parse(t.createdAt)) && (t.claimedAt === null || Number.isFinite(Date.parse(t.claimedAt)))) : [];
+    const checkIns = Array.isArray(s.checkIns) ? s.checkIns.filter(c => typeof c.day === 'string' && typeof c.answer === 'string') : [];
+    return catchUp({ ...base, ...s, profile, temptations, checkIns }, dayKey());
   } catch { return initialWallet(); }
 }

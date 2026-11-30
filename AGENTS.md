@@ -32,4 +32,3 @@ use the editor.
 - Keep financial calculations and state transitions in a pure domain module with focused tests, so UI changes cannot alter budget rules silently.
 - Hydrate local spending state after mounting and persist only after hydration, preventing SSR mismatches and accidental data overwrites.
 - Keep all four app tabs within the index experience and use accessible dialogs for logging and settings, preserving the offline single-screen workflow.
-- Cache the app shell and same-origin assets with a service worker after hydration, so local spending data remains accessible during offline reopening.

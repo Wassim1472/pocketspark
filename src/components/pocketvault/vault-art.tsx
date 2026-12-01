@@ -1,12 +1,15 @@
 import { motion, useReducedMotion } from 'framer-motion';
-export function VaultArt() {
+export function VaultArt({ stage = 'starter' }: { stage?: string }) {
  const reduced = useReducedMotion();
- return <motion.svg className="vault-art" viewBox="0 0 200 190" role="img" aria-label="Your emerald savings vault with golden coins" animate={reduced ? {} : { y: [0, -4, 0] }} transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}>
+ return <motion.svg className="vault-art" data-stage={stage} viewBox="0 0 200 190" role="img" aria-label={`${stage} savings vault with golden coins`} animate={reduced ? {} : { y: [0, -4, 0] }} transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}>
+ {stage === 'sovereign' && <g><path className="vault-metal" d="M42 47V19l18 12 16-20 17 21 18-12v34Z" /><path className="vault-coin" d="M44 47h67v8H44Z" /></g>}
  <ellipse className="vault-dark" cx="106" cy="172" rx="75" ry="12" opacity=".45" />
  <path className="vault-side" d="M153 51 180 70 180 145 153 167Z" />
  <path className="vault-top" d="M35 51 63 33 180 70 153 88Z" />
  <path className="vault-front" d="M35 51 153 88 153 167 35 129Z" />
  <path className="vault-line" strokeWidth="1.4" d="m43 64 101 32v58L43 121Z" />
+ {['titanium', 'gold', 'sovereign'].includes(stage) && <g className="vault-line" strokeWidth="4"><path d="m40 57 0 69M147 93v65M157 87v68" /></g>}
+ {['gold', 'sovereign'].includes(stage) && <path className="vault-coin" d="m59 62 17 5v10l-17-5Zm62 20 17 5v10l-17-5Z" />}
  <path className="vault-dark" d="m49 73 86 28v46l-86-27Z" />
  <path className="vault-line" d="m54 79 76 24v36l-76-23Z" />
  <ellipse className="vault-metal" cx="94" cy="110" rx="20" ry="24" transform="rotate(-20 94 110)" />

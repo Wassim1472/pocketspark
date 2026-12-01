@@ -81,10 +81,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "PocketVault — Small saves. Big possibilities." },
+      { title: "PocketSpark — Small saves. Big possibilities." },
       { name: "description", content: "Your daily spending companion. Spend mindfully, build a streak, and watch your savings grow." },
-      { name: "author", content: "PocketVault" },
-      { property: "og:title", content: "PocketVault — Your everyday money companion" },
+      { name: "author", content: "PocketSpark" },
+      { property: "og:title", content: "PocketSpark — Your everyday money companion" },
       { property: "og:description", content: "Daily spending, little savings, and rewarding money habits. No login needed." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

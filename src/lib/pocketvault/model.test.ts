@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { initialWallet, allowance, remaining, rollover, logExpense, deleteExpense, equipTheme, catchUp, readWallet } from './model';
+import { initialWallet, allowance, remaining, rollover, logExpense, deleteExpense, equipTheme, catchUp, readWallet, hourlyWage, lifeMinutes, futureValue, freedomDays, parkTemptation, claimTemptation, completeCheckIn, vaultTotal, vaultLevel, defaultIntent } from './model';
 const wallet = () => ({ ...initialWallet(), onboarded: true, budget: 1500, day: '2026-11-29', streak: 5, dayStartStreak: 5 });
 const expense = { id: '1', category: 'Coffee & Cafe', amount: 10, day: '2026-11-29', time: '2026-11-29T10:00:00Z' };
 describe('PocketVault rules', () => {
@@ -16,4 +16,24 @@ describe('PocketVault rules', () => {
  it('prevents buying a theme without enough coins', () => expect(equipTheme(wallet(), 'cyber').theme).toBe('emerald'));
  it('automatically catches up at midnight without duplicating a deposit', () => { const s = catchUp(wallet(), '2026-11-30'); expect(catchUp(s, '2026-11-30').deposits).toHaveLength(1); });
  it('recovers from corrupt storage', () => expect(readWallet('{broken').onboarded).toBe(false));
+  it('uses income less essentials divided by 30 for true allowance', () => expect(allowance({ ...wallet(), profile: { monthlyIncome: 3000, fixedCosts: 1200, workHours: 40 } })).toBe(60));
+  it('keeps the existing spending budget with an incomplete financial profile', () => expect(allowance({ ...wallet(), profile: { monthlyIncome: 3000, fixedCosts: null, workHours: 40 } })).toBe(50));
+  it('floors a negative disposable allowance at zero', () => expect(allowance({ ...wallet(), profile: { monthlyIncome: 1000, fixedCosts: 1200, workHours: null } })).toBe(0));
+  it('computes after-tax hourly wage from 52 working weeks per year', () => expect(hourlyWage({ ...wallet(), profile: { monthlyIncome: 5200, fixedCosts: null, workHours: 40 } })).toBe(30));
+  it('converts spending into life minutes', () => expect(lifeMinutes({ ...wallet(), profile: { monthlyIncome: 5200, fixedCosts: null, workHours: 40 } }, 15)).toBe(30));
+  it('compounds for 10 years at 8 percent annually', () => expect(futureValue(100)).toBe(215.89));
+  it('computes freedom runway using essential daily cost', () => expect(freedomDays({ ...wallet(), profile: { monthlyIncome: null, fixedCosts: 1200, workHours: null }, deposits: [{ id: 'd', day: '2026-11-28', amount: 168, spent: 0, allowance: 168 }] })).toBe(4.2));
+  it('does not show an infinite runway with zero fixed costs', () => expect(freedomDays({ ...wallet(), profile: { monthlyIncome: null, fixedCosts: 0, workHours: null } })).toBeNull());
+  const impulse = { id: 'ice', category: 'Coffee & Cafe', amount: 20, createdAt: '2026-11-29T10:00:00Z', claimedAt: null };
+  it('parks an impulse without deducting the daily budget or adding cash', () => { const s = parkTemptation(wallet(), impulse); expect(remaining(s)).toBe(50); expect(vaultTotal(s)).toBe(0); expect(s.temptations).toHaveLength(1); });
+  it('prevents timed claims before 48 hours', () => { const s = parkTemptation(wallet(), impulse); expect(claimTemptation(s, 'ice', '2026-12-01T09:59:59Z').xp).toBe(0); });
+  it('allows timed claims exactly at 48 hours', () => expect(vaultTotal(claimTemptation(parkTemptation(wallet(), impulse), 'ice', '2026-12-01T10:00:00Z'))).toBe(20));
+  it('awards double XP and coins for a resisted impulse', () => { const s = claimTemptation(parkTemptation(wallet(), impulse), 'ice', '2026-11-29T10:01:00Z', true); expect(s.xp).toBe(100); expect(s.coins).toBe(100); expect(vaultTotal(s)).toBe(20); expect(remaining(s)).toBe(50); });
+  it('cannot claim a resisted impulse twice', () => { const s = claimTemptation(parkTemptation(wallet(), impulse), 'ice', '2026-11-29T10:01:00Z', true); expect(claimTemptation(s, 'ice', '2026-12-01T10:00:00Z').xp).toBe(100); expect(vaultTotal(s)).toBe(20); });
+  it('awards 25 XP for the daily check-in', () => expect(completeCheckIn(wallet(), 'Challenge accepted').xp).toBe(25));
+  it('awards the check-in only once each day', () => { const s = completeCheckIn(wallet(), 'Challenge accepted'); expect(completeCheckIn(s, 'Mindful spending').xp).toBe(25); expect(completeCheckIn(rollover(s), 'Challenge accepted').xp).toBe(100); });
+  it.each([[49, 'starter'], [50, 'bronze'], [250, 'titanium'], [1000, 'gold'], [5000, 'sovereign']])('upgrades the vault at %s saved', (amount, stage) => expect(vaultLevel(Number(amount)).id).toBe(stage));
+  it('defaults groceries to a need', () => expect(defaultIntent('Groceries')).toBe('need'));
+  it.each(['Coffee & Cafe', 'Nightlife & Shisha', 'Clothing & Shoes'])('defaults %s to a want', category => expect(defaultIntent(category)).toBe('want'));
+  it('migrates old local data without losing categories, expenses, savings or XP', () => { const { profile, temptations, checkIns, ...old } = { ...wallet(), day: initialWallet().day, expenses: [expense], customCategories: ['My custom'], xp: 250, deposits: [{ id: 'old', day: '2026-11-28', amount: 40, spent: 10, allowance: 50 }] }; const s = readWallet(JSON.stringify(old)); expect(s.expenses).toEqual([expense]); expect(s.customCategories).toEqual(['My custom']); expect(s.xp).toBe(250); expect(vaultTotal(s)).toBe(40); expect(s.profile).toEqual({ monthlyIncome: null, workHours: null, fixedCosts: null }); expect(s.temptations).toEqual([]); expect(s.checkIns).toEqual([]); });
 });

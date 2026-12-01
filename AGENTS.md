@@ -32,3 +32,6 @@ use the editor.
 - Keep financial calculations and state transitions in a pure domain module with focused tests, so UI changes cannot alter budget rules silently.
 - Hydrate local spending state after mounting and persist only after hydration, preventing SSR mismatches and accidental data overwrites.
 - Keep all four app tabs within the index experience and use accessible dialogs for logging and settings, preserving the offline single-screen workflow.
+
+- Extend the existing version-one device wallet with defaulted fields on read rather than changing its storage key, so upgrades preserve offline history.
+- Keep behavioral-finance presentation in focused panels using the pure wallet model, so check-ins, impulse claims and derived metrics share tested rules.

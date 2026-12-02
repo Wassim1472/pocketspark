@@ -5,3 +5,8 @@
 - [x] Daily check-in and personalized behavioral finance tips
 - [x] Vault wealth metrics and milestone artwork
 - [x] Preserve existing device data and verify financial rules and mobile flows
+- [ ] Add estimated day-one runway and a 30%-daily-savings projection
+- [ ] Add the need/want spending ratio and behavioral insight to History
+- [ ] Add privacy-safe streak and freedom sharing
+- [ ] Add the 7-day Pro trial, referral reward, and $0.99/month or $7.99/year paywall
+- [ ] Verify migration, financial rules, sharing, referral, and phone/desktop flows

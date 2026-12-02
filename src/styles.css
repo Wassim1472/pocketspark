@@ -196,3 +196,15 @@
  .rollover-section { flex-direction: column; align-items: stretch; } .financial-fields { gap: 12px; }
  .logger-modal { max-height: 95dvh; gap: 9px; } .logger-modal .keypad button { height: 39px; } .logger-modal .amount-display { font-size: 35px; } .micro-tickers { gap: 4px; } .micro-tickers span { font-size: 9px; }
 }
+@media(max-width: 380px) {
+ .app-shell { padding-inline: 16px; }
+ .brand { font-size: 18px; gap: 5px; } .brand-symbol { width: 24px; height: 29px; }
+ .app-header { gap: 7px; } .header-controls { gap: 1px; } .header-controls > button { width: 31px; height: 34px; }
+ .header-badge { padding-inline: 6px; }
+ .dock-button { min-width: 0; padding-inline: 3px; font-size: 9px; }
+ .balance-ring { width: min(260px, 100%); height: auto; aspect-ratio: 1; }
+ .ring-center .balance-value { font-size: 38px; }
+ .section-heading { flex-wrap: wrap; }
+ .pulse-actions { flex-wrap: wrap; }
+ .vault-evolution { gap: 8px; } .vault-evolution .vault-art { width: 110px; height: 130px; }
+}

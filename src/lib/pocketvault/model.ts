@@ -9,11 +9,12 @@ export type Wallet = {
   expenses: Expense[]; deposits: Deposit[]; streak: number; bestStreak: number;
   dayStartStreak: number; xp: number; coins: number; theme: string; unlocked: string[];
   muted: boolean; customCategories: string[]; profile: FinancialProfile; temptations: Temptation[]; checkIns: CheckIn[];
+  trialStartDate: string; referralClaimed: boolean;
 };
 export const round = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 export function dayKey(date = new Date()) { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
 export function nextDay(day: string) { const d = new Date(`${day}T12:00:00`); d.setDate(d.getDate() + 1); return dayKey(d); }
-export function initialWallet(): Wallet { return { version: 1, onboarded: false, currency: '$', budget: 1500, day: dayKey(), expenses: [], deposits: [], streak: 0, bestStreak: 0, dayStartStreak: 0, xp: 0, coins: 0, theme: 'emerald', unlocked: ['emerald'], muted: true, customCategories: [], profile: { monthlyIncome: null, workHours: null, fixedCosts: null }, temptations: [], checkIns: [] }; }
+export function initialWallet(now = new Date()): Wallet { return { version: 1, onboarded: false, currency: '$', budget: 1500, day: dayKey(now), expenses: [], deposits: [], streak: 0, bestStreak: 0, dayStartStreak: 0, xp: 0, coins: 0, theme: 'emerald', unlocked: ['emerald'], muted: true, customCategories: [], profile: { monthlyIncome: null, workHours: null, fixedCosts: null }, temptations: [], checkIns: [], trialStartDate: now.toISOString(), referralClaimed: false }; }
 export const allowance = (s: Wallet) => round(s.profile.monthlyIncome !== null && s.profile.fixedCosts !== null ? Math.max(0, s.profile.monthlyIncome - s.profile.fixedCosts) / 30 : s.budget / 30);
 export const hourlyWage = (s: Wallet) => s.profile.monthlyIncome !== null && s.profile.workHours !== null && s.profile.workHours > 0 ? s.profile.monthlyIncome / (s.profile.workHours * 52 / 12) : null;
 export const lifeMinutes = (s: Wallet, amount: number) => { const wage = hourlyWage(s); return wage !== null && wage > 0 ? amount / wage * 60 : null; };
@@ -22,6 +23,32 @@ export const spentToday = (s: Wallet) => round(s.expenses.filter(e => e.day === 
 export const remaining = (s: Wallet) => round(allowance(s) - spentToday(s));
 export const vaultTotal = (s: Wallet) => round(s.deposits.reduce((n, d) => n + d.amount, 0) + s.temptations.filter(t => t.claimedAt !== null).reduce((n, t) => n + t.amount, 0));
 export const freedomDays = (s: Wallet) => s.profile.fixedCosts !== null && s.profile.fixedCosts > 0 ? vaultTotal(s) / (s.profile.fixedCosts / 30) : null;
+export function freedomRunway(s: Wallet): { days: number | null; estimated: boolean } {
+  const actual = freedomDays(s);
+  if (actual !== null) return { days: actual, estimated: false };
+  if (s.profile.fixedCosts !== null) return { days: null, estimated: false };
+  const estimatedDailyCost = allowance(s) * 0.5;
+  if (estimatedDailyCost === 0) return { days: vaultTotal(s) === 0 ? 0 : null, estimated: true };
+  return { days: vaultTotal(s) / estimatedDailyCost, estimated: true };
+}
+export function projectedDailySavings(dailyAllowance: number): number {
+  if (!Number.isFinite(dailyAllowance) || dailyAllowance <= 0) return 0;
+  const dailyRate = Math.pow(1.08, 1 / 365) - 1;
+  return round(dailyAllowance * 0.3 * (Math.pow(1 + dailyRate, 3650) - 1) / dailyRate);
+}
+export function intentBreakdown(expenses: Expense[]) {
+  const totals = { need: 0, want: 0 };
+  expenses.forEach(e => { if (e.intent && Number.isFinite(e.amount) && e.amount > 0) totals[e.intent] = round(totals[e.intent] + e.amount); });
+  const total = round(totals.need + totals.want);
+  return { needs: totals.need, wants: totals.want, total, needPercent: total ? totals.need / total * 100 : 0, wantPercent: total ? totals.want / total * 100 : 0 };
+}
+export function trialDaysLeft(s: Wallet, now = new Date()): number {
+  const start = Date.parse(s.trialStartDate); const time = now.getTime();
+  if (!Number.isFinite(start) || !Number.isFinite(time)) return 0;
+  const totalDays = 7 + (s.referralClaimed ? 7 : 0);
+  return Math.min(totalDays, Math.max(0, Math.ceil((start + totalDays * 86400000 - time) / 86400000)));
+}
+export function claimReferral(s: Wallet): Wallet { return s.referralClaimed ? s : { ...s, referralClaimed: true }; }
 export const coolOffMs = 48 * 60 * 60 * 1000;
 export function parkTemptation(s: Wallet, item: Temptation): Wallet {
   if (!Number.isFinite(item.amount) || item.amount <= 0 || !Number.isFinite(Date.parse(item.createdAt)) || item.claimedAt !== null || s.temptations.some(t => t.id === item.id)) return s;
@@ -89,6 +116,7 @@ export function readWallet(raw: string | null): Wallet {
     const profile = { monthlyIncome: numberOrNull(s.profile?.monthlyIncome, true), workHours: numberOrNull(s.profile?.workHours, true), fixedCosts: numberOrNull(s.profile?.fixedCosts) };
     const temptations = Array.isArray(s.temptations) ? s.temptations.filter(t => typeof t.id === 'string' && typeof t.category === 'string' && Number.isFinite(t.amount) && t.amount > 0 && Number.isFinite(Date.parse(t.createdAt)) && (t.claimedAt === null || Number.isFinite(Date.parse(t.claimedAt)))) : [];
     const checkIns = Array.isArray(s.checkIns) ? s.checkIns.filter(c => typeof c.day === 'string' && typeof c.answer === 'string') : [];
-    return catchUp({ ...base, ...s, profile, temptations, checkIns }, dayKey());
+    const trialStartDate = typeof s.trialStartDate === 'string' && Number.isFinite(Date.parse(s.trialStartDate)) ? s.trialStartDate : base.trialStartDate;
+    return catchUp({ ...base, ...s, profile, temptations, checkIns, trialStartDate, referralClaimed: s.referralClaimed === true }, dayKey());
   } catch { return initialWallet(); }
 }

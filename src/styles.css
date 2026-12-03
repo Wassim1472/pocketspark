@@ -126,7 +126,7 @@
 .theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; } .theme-item { border: 1px solid var(--border); border-radius: 8px; background: var(--card); padding: 22px; } .theme-item[data-equipped='true'] { border-color: var(--primary); }
 .theme-item .vault-art { width: 120px; height: 120px; margin: auto; } .theme-item h3 { font-size: 15px; } .theme-item p { color: var(--muted-foreground); font-size: 12px; margin: 8px 0 18px; }
 .insight-row { display: flex; gap: 12px; align-items: center; margin: 20px 0; } .insight-row .xp-track { margin-top: 8px; }
-.toast-note { position: fixed; z-index: 80; bottom: 110px; left: 50%; translate: -50% 0; border: 1px solid var(--primary); background: var(--card); padding: 12px 20px; border-radius: 8px; max-width: calc(100% - 32px); font-size: 12px; display: flex; align-items: center; gap: 8px; box-shadow: 0 8px 35px var(--overlay); }
+.toast-note { pointer-events: none; position: fixed; z-index: 80; bottom: 110px; left: 50%; translate: -50% 0; border: 1px solid var(--primary); background: var(--card); padding: 12px 20px; border-radius: 8px; max-width: calc(100% - 32px); font-size: 12px; display: flex; align-items: center; gap: 8px; box-shadow: 0 8px 35px var(--overlay); }
 .coin-rain { position: fixed; inset: 0; pointer-events: none; z-index: 70; overflow: hidden; } .falling-coin { position: absolute; top: -40px; color: var(--gold); }
 @media(min-width: 1500px) { .app-shell { padding-top: 15px; } }
 @media(max-width: 760px) {
@@ -195,4 +195,69 @@
  .wealth-metrics { grid-template-columns: 1fr; gap: 0; } .wealth-metrics > div { padding: 14px 0; } .wealth-metrics > div + div { border-left: none; border-top: 1px solid var(--border); padding-left: 0; } .wealth-metrics strong { font-size: 29px; } .wealth-metrics span { min-height: auto; }
  .rollover-section { flex-direction: column; align-items: stretch; } .financial-fields { gap: 12px; }
  .logger-modal { max-height: 95dvh; gap: 9px; } .logger-modal .keypad button { height: 39px; } .logger-modal .amount-display { font-size: 35px; } .micro-tickers { gap: 4px; } .micro-tickers span { font-size: 9px; }
+}
+@media(max-width: 380px) {
+ .app-shell { padding-inline: 16px; }
+ .brand { font-size: 18px; gap: 5px; } .brand-symbol { width: 24px; height: 29px; }
+ .app-header { gap: 7px; } .header-controls { gap: 1px; } .header-controls > button { width: 31px; height: 34px; }
+ .header-badge { padding-inline: 6px; }
+ .dock-button { min-width: 0; padding-inline: 3px; font-size: 9px; }
+ .balance-ring { width: min(260px, 100%); height: auto; aspect-ratio: 1; }
+ .ring-center .balance-value { font-size: 38px; }
+ .section-heading { flex-wrap: wrap; }
+ .pulse-actions { flex-wrap: wrap; }
+ .vault-evolution { gap: 8px; } .vault-evolution .vault-art { width: 110px; height: 130px; }
+}
+
+/* Retention, sharing and Pro */
+.card-actions { display: flex; align-items: center; gap: 7px; }
+.card-actions button svg { width: 14px; height: 14px; }
+.estimate-label { margin-left: 3px; color: var(--gold); font-size: 9px; font-weight: 500; }
+.wealth-metrics .projection-habit { margin-top: 9px; line-height: 1.55; color: var(--foreground); }
+.projection-habit b { color: var(--gold); font-weight: 600; white-space: nowrap; }
+.intent-section { border-bottom: 1px solid var(--border); padding-bottom: 23px; margin-bottom: 24px; }
+.intent-labels { display: flex; justify-content: space-between; gap: 18px; }
+.intent-labels > div { min-width: 0; } .intent-labels > div:last-child { text-align: right; }
+.intent-labels span { display: block; font-size: 12px; font-weight: 600; } .intent-labels span small { color: var(--muted-foreground); font-size: 10px; font-weight: 400; }
+.intent-labels strong { display: block; margin-top: 5px; font: 700 19px var(--font-display); font-variant-numeric: tabular-nums; }
+.intent-labels strong small { margin-left: 5px; color: var(--muted-foreground); font: 400 10px var(--font-sans); }
+.intent-bar { display: flex; width: 100%; height: 10px; overflow: hidden; border-radius: 6px; background: var(--secondary); margin-top: 15px; }
+.intent-needs { background: var(--primary); } .intent-wants { background: var(--gold); }
+.intent-badge { display: inline-flex; align-items: center; gap: 7px; margin-top: 13px; padding: 7px 10px; border-radius: 6px; background: color-mix(in oklch, var(--primary) 8%, transparent); color: var(--primary); font-size: 11px; line-height: 1.4; }
+.intent-badge[data-tone='high'] { background: color-mix(in oklch, var(--warning) 9%, transparent); color: var(--warning); }
+.intent-empty { color: var(--muted-foreground); font-size: 12px; line-height: 1.6; }
+.trial-pill { margin-top: 13px; border-color: color-mix(in oklch, var(--gold) 30%, var(--border)); background: color-mix(in oklch, var(--gold) 7%, var(--card)); color: var(--gold); font-size: 11px; }
+.modal-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 8px; background: color-mix(in oklch, var(--primary) 10%, transparent); color: var(--primary); }
+.share-card { border: 1px solid color-mix(in oklch, var(--primary) 30%, var(--border)); background: var(--background); border-radius: 8px; padding: 18px; box-shadow: 0 5px 28px var(--primary-shadow); }
+.share-card-brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; font: 800 16px var(--font-display); }
+.share-card-brand > span:first-child > span { color: var(--primary); }
+.share-private { display: flex; align-items: center; gap: 4px; color: var(--muted-foreground); font: 500 9px var(--font-sans); }
+.share-stage { display: flex; align-items: center; gap: 17px; padding: 13px 0; }
+.share-stage .vault-art { width: 100px; height: 98px; }
+.share-stage > div > span { color: var(--muted-foreground); font-size: 10px; } .share-stage strong { display: block; margin: 4px 0; font: 700 20px var(--font-display); }
+.share-stage p { color: var(--primary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.share-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.share-stats > div { display: grid; grid-template-columns: 18px 1fr; align-items: center; column-gap: 5px; border: 1px solid var(--border); border-radius: 6px; padding: 10px; }
+.share-stats svg { color: var(--gold); grid-row: 1 / 3; } .share-stats span { color: var(--muted-foreground); font-size: 9px; } .share-stats strong { font-size: 11px; margin-top: 2px; overflow-wrap: anywhere; }
+.privacy-toggle { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
+.privacy-toggle > div { display: flex; align-items: center; gap: 10px; color: var(--muted-foreground); } .privacy-toggle strong { display: block; color: var(--foreground); font-size: 12px; } .privacy-toggle p { font-size: 10px; margin-top: 3px; }
+.privacy-switch { width: 40px; height: 23px; flex-shrink: 0; border: 1px solid var(--border); border-radius: 20px; background: var(--secondary); padding: 2px; transition: background .18s; }
+.privacy-switch span { display: block; width: 17px; height: 17px; border-radius: 50%; background: var(--muted-foreground); transition: transform .18s, background .18s; }
+.privacy-switch[aria-checked='true'] { background: var(--primary); border-color: var(--primary); } .privacy-switch[aria-checked='true'] span { transform: translateX(17px); background: var(--primary-foreground); }
+.share-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .share-actions button { min-width: 0; font-size: 11px; } .share-actions button:only-child { grid-column: 1 / -1; }
+.pro-value { text-align: center; padding: 17px; border: 1px solid var(--border); border-radius: 8px; background: color-mix(in oklch, var(--primary) 5%, var(--background)); }
+.pro-value > span { color: var(--muted-foreground); font-size: 11px; } .pro-value > strong { display: block; margin: 4px 0; color: var(--primary); font: 750 34px var(--font-display); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; } .pro-value p { color: var(--muted-foreground); font-size: 11px; }
+.pro-comparison { text-align: center; color: var(--muted-foreground); font-size: 11px; margin: -7px 0 2px; }
+.pro-plans { display: grid; gap: 8px; }
+.pro-plan { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; border: 1px solid var(--border); background: var(--background); border-radius: 8px; padding: 13px 14px; }
+.pro-plan[aria-checked='true'] { border-color: var(--primary); background: color-mix(in oklch, var(--primary) 7%, var(--background)); }
+.pro-plan > span:last-child { text-align: right; flex-shrink: 0; } .pro-plan strong { display: block; font-size: 13px; } .pro-plan small { display: block; color: var(--muted-foreground); font-size: 10px; margin-top: 4px; }
+.pro-plan em { display: inline-block; font-style: normal; font-size: 8px; color: var(--primary); background: color-mix(in oklch, var(--primary) 10%, transparent); border-radius: 4px; padding: 3px 5px; margin-left: 5px; vertical-align: 1px; }
+.checkout-note { display: flex; justify-content: center; align-items: center; gap: 5px; color: var(--muted-foreground); font-size: 9px; margin-top: -5px; }
+.referral-box { display: flex; gap: 11px; align-items: center; border-top: 1px solid var(--border); padding-top: 16px; color: var(--gold); }
+.referral-box strong { display: block; color: var(--foreground); font-size: 12px; } .referral-box p { color: var(--muted-foreground); font-size: 10px; margin-top: 3px; line-height: 1.5; }
+@media(max-width: 420px) {
+ .share-card { padding: 13px; } .share-stage { gap: 10px; } .share-stage .vault-art { width: 85px; height: 83px; }
+ .share-actions { grid-template-columns: 1fr; } .intent-labels strong small { display: block; margin: 3px 0 0; }
+ .privacy-toggle p { max-width: 210px; } .pro-plan { padding: 12px 10px; }
 }

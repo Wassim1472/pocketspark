@@ -126,7 +126,7 @@
 .theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; } .theme-item { border: 1px solid var(--border); border-radius: 8px; background: var(--card); padding: 22px; } .theme-item[data-equipped='true'] { border-color: var(--primary); }
 .theme-item .vault-art { width: 120px; height: 120px; margin: auto; } .theme-item h3 { font-size: 15px; } .theme-item p { color: var(--muted-foreground); font-size: 12px; margin: 8px 0 18px; }
 .insight-row { display: flex; gap: 12px; align-items: center; margin: 20px 0; } .insight-row .xp-track { margin-top: 8px; }
-.toast-note { position: fixed; z-index: 80; bottom: 110px; left: 50%; translate: -50% 0; border: 1px solid var(--primary); background: var(--card); padding: 12px 20px; border-radius: 8px; max-width: calc(100% - 32px); font-size: 12px; display: flex; align-items: center; gap: 8px; box-shadow: 0 8px 35px var(--overlay); }
+.toast-note { pointer-events: none; position: fixed; z-index: 80; bottom: 110px; left: 50%; translate: -50% 0; border: 1px solid var(--primary); background: var(--card); padding: 12px 20px; border-radius: 8px; max-width: calc(100% - 32px); font-size: 12px; display: flex; align-items: center; gap: 8px; box-shadow: 0 8px 35px var(--overlay); }
 .coin-rain { position: fixed; inset: 0; pointer-events: none; z-index: 70; overflow: hidden; } .falling-coin { position: absolute; top: -40px; color: var(--gold); }
 @media(min-width: 1500px) { .app-shell { padding-top: 15px; } }
 @media(max-width: 760px) {

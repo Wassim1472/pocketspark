@@ -10,3 +10,10 @@
 - [x] Add privacy-safe streak and freedom sharing
 - [x] Add the 7-day Pro trial, referral reward, and $0.99/month or $7.99/year paywall
 - [x] Verify migration, financial rules, sharing, referral, and phone/desktop flows
+
+# Account backup and Founder CRM
+- [ ] Create private account and wallet tables with strict ownership rules
+- [ ] Add email/password and magic-link authentication and durable sync
+- [ ] Add secure Founder CRM and trial/Pro actions
+- [ ] Assign Founder access after admin email is provided
+- [ ] Verify guest flow, account sync, and access isolation

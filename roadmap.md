@@ -17,3 +17,4 @@
 - [ ] Add secure Founder CRM and trial/Pro actions
 - [ ] Assign Founder access after admin email is provided
 - [ ] Verify guest flow, account sync, and access isolation
+- [ ] Enable Founder role for the confirmed email after email verification

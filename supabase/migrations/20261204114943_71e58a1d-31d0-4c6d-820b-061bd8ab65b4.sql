@@ -1,0 +1,6 @@
+revoke all on function public.create_profile() from public,anon,authenticated;
+create or replace function public.has_role(_user_id uuid,_role public.app_role) returns boolean language sql stable security definer set search_path=public as $$ select exists(select 1 from public.user_roles r where r.user_id=_user_id and r.role=_role and (_role<>'admin' or exists(select 1 from auth.users u where u.id=r.user_id and lower(u.email)='wassiminsurancefidelity@gmail.com' and u.email_confirmed_at is not null))) $$;
+create function public.assign_founder() returns trigger language plpgsql security definer set search_path=public as $$ begin if lower(new.email)='wassiminsurancefidelity@gmail.com' and new.email_confirmed_at is not null then insert into public.user_roles(user_id,role) values(new.id,'admin') on conflict do nothing; end if; return new; end $$;
+revoke all on function public.assign_founder() from public,anon,authenticated;
+create trigger pocketspark_founder after insert or update of email,email_confirmed_at on auth.users for each row execute function public.assign_founder();
+insert into public.user_roles(user_id,role) select id,'admin'::public.app_role from auth.users where lower(email)='wassiminsurancefidelity@gmail.com' and email_confirmed_at is not null on conflict do nothing;

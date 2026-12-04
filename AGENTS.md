@@ -35,3 +35,6 @@ use the editor.
 
 - Extend the existing version-one device wallet with defaulted fields on read rather than changing its storage key, so upgrades preserve offline history.
 - Keep behavioral-finance presentation in focused panels using the pure wallet model, so check-ins, impulse claims and derived metrics share tested rules.
+- Keep optional account sessions in one root provider, and authenticate every server function independently; route gating alone cannot protect RPC data.
+- Sync wallet snapshots and normalized rows atomically with revision checks; isolate account caches from guest wallets to prevent cross-account data exposure.
+- Store privileged roles separately and grant Founder access only after verified email ownership; trial and Pro changes are server-authorized.

@@ -14,16 +14,230 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      expenses: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          day: string
+          id: string
+          intent: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          category: string
+          created_at?: string
+          day: string
+          id?: string
+          intent: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          day?: string
+          id?: string
+          intent?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expenses_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          best_streak: number
+          coins: number
+          created_at: string
+          currency: string
+          email: string | null
+          fixed_costs: number
+          hourly_wage: number
+          id: string
+          is_pro: boolean
+          last_active_at: string | null
+          monthly_budget: number
+          revision: number
+          streak: number
+          theme: string
+          trial_start_date: string
+          updated_at: string
+          wallet_snapshot: Json | null
+          xp: number
+        }
+        ComputedFields: never
+        Insert: {
+          best_streak?: number
+          coins?: number
+          created_at?: string
+          currency?: string
+          email?: string | null
+          fixed_costs?: number
+          hourly_wage?: number
+          id: string
+          is_pro?: boolean
+          last_active_at?: string | null
+          monthly_budget?: number
+          revision?: number
+          streak?: number
+          theme?: string
+          trial_start_date?: string
+          updated_at?: string
+          wallet_snapshot?: Json | null
+          xp?: number
+        }
+        Update: {
+          best_streak?: number
+          coins?: number
+          created_at?: string
+          currency?: string
+          email?: string | null
+          fixed_costs?: number
+          hourly_wage?: number
+          id?: string
+          is_pro?: boolean
+          last_active_at?: string | null
+          monthly_budget?: number
+          revision?: number
+          streak?: number
+          theme?: string
+          trial_start_date?: string
+          updated_at?: string
+          wallet_snapshot?: Json | null
+          xp?: number
+        }
+        Relationships: []
+      }
+      temptations: {
+        Row: {
+          amount: number
+          category: string
+          claimed_at: string | null
+          created_at: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          category: string
+          claimed_at?: string | null
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          claimed_at?: string | null
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "temptations_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      vault_deposits: {
+        Row: {
+          allowance: number
+          amount: number
+          created_at: string
+          day: string
+          id: string
+          source_id: string
+          spent: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          allowance: number
+          amount: number
+          created_at?: string
+          day: string
+          id?: string
+          source_id: string
+          spent: number
+          user_id: string
+        }
+        Update: {
+          allowance?: number
+          amount?: number
+          created_at?: string
+          day?: string
+          id?: string
+          source_id?: string
+          spent?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vault_deposits_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      founder_crm: { Args: Record<PropertyKey, never>; Returns: Json }
+      founder_update: {
+        Args: { action: string; target: string }
+        Returns: undefined
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      sync_wallet: {
+        Args: { expected_revision: number; w: Json }
+        Returns: number
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +364,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const

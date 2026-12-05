@@ -3,7 +3,7 @@ import { readPlan, topicOrder, type PlanEntry, type Topic } from "./planner";
 export type SpendingIntent = 'need' | 'want';
 export type Expense = { id: string; category: string; amount: number; time: string; day: string; currency?: string; intent?: SpendingIntent };
 export type FinancialProfile = { monthlyIncome: number | null; workHours: number | null; fixedCosts: number | null };
-export type Temptation = { id: string; category: string; amount: number; createdAt: string; claimedAt: string | null };
+export type Temptation = { itemName?: string; id: string; category: string; amount: number; createdAt: string; claimedAt: string | null };
 export type CheckIn = { day: string; answer: string };
 export type Deposit = { id: string; day: string; amount: number; spent: number; allowance: number };
 export type Wallet = {
@@ -52,6 +52,9 @@ export function trialDaysLeft(s: Wallet, now = new Date()): number {
 }
 export function claimReferral(s: Wallet): Wallet { return s.referralClaimed ? s : { ...s, referralClaimed: true }; }
 export const coolOffMs = 48 * 60 * 60 * 1000;
+export function purchaseLabel(item: Temptation) {
+  return (typeof item.itemName === 'string' && item.itemName.trim().slice(0, 80)) || item.category;
+}
 export function parkTemptation(s: Wallet, item: Temptation): Wallet {
   if (!Number.isFinite(item.amount) || item.amount <= 0 || !Number.isFinite(Date.parse(item.createdAt)) || item.claimedAt !== null || s.temptations.some(t => t.id === item.id)) return s;
   return { ...s, temptations: [item, ...s.temptations] };

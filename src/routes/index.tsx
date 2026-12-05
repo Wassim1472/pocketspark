@@ -1,3 +1,4 @@
+import { PurchasePauses } from '@/components/pocketvault/purchase-pauses';
 import { PaydayCard, PaydayDialog } from '@/components/pocketvault/payday';
 import { MoneyPlan } from '@/components/pocketvault/money-plan';
 import { AccountDialog } from '@/components/pocketvault/account-dialog';
@@ -65,7 +66,7 @@ function WalletScreen() {
  const date = new Date(`${wallet.day}T12:00:00`);
  function sound(kind: 'tap' | 'coin' | 'thud') { if(wallet.muted) return; try { const ctx = audio.current ?? new AudioContext(); audio.current = ctx; void ctx.resume(); const notes = kind === 'coin' ? [659, 880, 1319] : kind === 'tap' ? [580] : [110]; notes.forEach((freq,i) => { const osc = ctx.createOscillator(); const gain = ctx.createGain(); osc.connect(gain); gain.connect(ctx.destination); osc.type = 'sine'; osc.frequency.value = freq; const t = ctx.currentTime + i * .075; gain.gain.setValueAtTime(.035,t); gain.gain.exponentialRampToValueAtTime(.001,t + .15); osc.start(t); osc.stop(t + .16); }); } catch { /* Sound is optional on unsupported devices. */ } }
  function saveExpense(category: string, amount: number, intent: SpendingIntent) { const expense: Expense = { id: crypto.randomUUID(), category, amount, intent, currency: wallet.currency, day: wallet.day, time: new Date().toISOString() }; sound(amount > available ? 'thud' : 'tap'); setWallet(s => logExpense(s,expense)); setLogger(null); setNotice(`${money(amount)} logged. All caught up.`); }
- function park(category: string, amount: number) { setWallet(s => parkTemptation(s, { id: crypto.randomUUID(), category, amount, createdAt: new Date().toISOString(), claimedAt: null })); setLogger(null); setNotice(`${money(amount)} on ice for 48 hours. Today’s pocket is unchanged.`); }
+ function park(category: string, amount: number, itemName?: string) { setWallet(s => parkTemptation(s, { ...(itemName ? { itemName } : {}), id: crypto.randomUUID(), category, amount, createdAt: new Date().toISOString(), claimedAt: null })); setLogger(null); setNotice(`${money(amount)} on ice for 48 hours. Today’s pocket is unchanged.`); }
  function claim(id: string, resisted: boolean) { setWallet(s => claimTemptation(s, id, new Date().toISOString(), resisted)); sound('coin'); setNotice('Impulse resisted. Savings recorded. +100 XP!'); }
  function checkIn(answer: string) { setWallet(s => completeCheckIn(s, answer)); sound('coin'); setNotice('Daily check-in complete. +25 XP!'); }
  function midnight() { if (wallet.sampleBudget) { setSettings(true); return; } const deposit = Math.max(0, available); setWallet(rollover); sound('coin'); setCelebrate(true); window.setTimeout(() => setCelebrate(false), 2300); setNotice(available >= 0 ? `${money(deposit)} vaulted. +50 XP. A fresh day awaits!` : 'A fresh day, a fresh start. You’ve got this.'); }
@@ -83,6 +84,7 @@ function WalletScreen() {
  {heading('A little mindful. A lot more you.', 'Small choices today. Bigger possibilities tomorrow.')}
  {loaded && !user && wallet.expenses.length>0 && !dismissBackup && <div className="flex flex-wrap justify-between items-center gap-3 border-y border-border py-3 mb-5"><span className="text-sm text-muted-foreground">Keep your first little wins safe.</span><div className="flex gap-2"><Button variant="outline" size="sm" onClick={()=>setAccount(true)}>Back up my vault</Button><Button variant="ghost" size="sm" onClick={()=>setDismissBackup(true)}>Not now</Button></div></div>}
  <PaydayCard plan={wallet.payday} today={dayKey()} edit={() => setPaydayOpen(true)} />
+ <PurchasePauses items={wallet.temptations} money={money} start={() => setLogger({ category: null, pauseOnly: true })} openVault={() => setTab('vault')} />
  <section className="plan-launch"><div><h2>Your money plan</h2><p>Income, bills, goals and debt in one place.</p></div><Button variant="outline" onClick={() => setPlanOpen(true)}>Open money plan<ArrowRight size={15} /></Button></section>
  {loaded && <DailyPulse wallet={wallet} answer={checkIn} />}
  <div className="today-grid"><section className="balance-panel"><div className="section-label"><span>Your daily pocket</span><span className="live-label">Live balance</span></div>

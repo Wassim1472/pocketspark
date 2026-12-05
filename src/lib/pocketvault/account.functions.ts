@@ -15,7 +15,7 @@ export const founderAccess = createServerFn({ method: 'POST' }).middleware([requ
  const result = await context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'admin' });
  if(result.error) throw new Error(result.error.message); return result.data;
 });
-const crmRow = z.object({ id:z.string(),email:z.string().nullable(),created_at:z.string(),trial_start_date:z.string(),is_pro:z.boolean(),streak:z.number(),last_active_at:z.string().nullable(),vault_total:z.number() });
+const crmRow = z.object({ id:z.string(),email:z.string().nullable(),created_at:z.string(),trial_start_date:z.string(),is_pro:z.boolean(),streak:z.number(),last_active_at:z.string().nullable(),vault_total:z.number(),currency:z.string(),referral_days:z.number() });
 export type CrmRow = z.infer<typeof crmRow>;
 export const loadCrm = createServerFn({ method:'POST' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
  const result = await context.supabase.rpc('founder_crm'); if(result.error) throw new Error(result.error.message); return z.array(crmRow).parse(result.data);

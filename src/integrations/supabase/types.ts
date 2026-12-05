@@ -22,6 +22,7 @@ export type Database = {
           day: string
           id: string
           intent: string
+          updated_at: string
           user_id: string
         }
         ComputedFields: never
@@ -32,6 +33,7 @@ export type Database = {
           day: string
           id?: string
           intent: string
+          updated_at?: string
           user_id: string
         }
         Update: {
@@ -41,6 +43,7 @@ export type Database = {
           day?: string
           id?: string
           intent?: string
+          updated_at?: string
           user_id?: string
         }
         Relationships: [
@@ -124,6 +127,7 @@ export type Database = {
           claimed_at: string | null
           created_at: string
           id: string
+          updated_at: string
           user_id: string
         }
         ComputedFields: never
@@ -133,6 +137,7 @@ export type Database = {
           claimed_at?: string | null
           created_at?: string
           id?: string
+          updated_at?: string
           user_id: string
         }
         Update: {
@@ -141,6 +146,7 @@ export type Database = {
           claimed_at?: string | null
           created_at?: string
           id?: string
+          updated_at?: string
           user_id?: string
         }
         Relationships: [
@@ -181,6 +187,7 @@ export type Database = {
           id: string
           source_id: string
           spent: number
+          updated_at: string
           user_id: string
         }
         ComputedFields: never
@@ -192,6 +199,7 @@ export type Database = {
           id?: string
           source_id: string
           spent: number
+          updated_at?: string
           user_id: string
         }
         Update: {
@@ -202,6 +210,7 @@ export type Database = {
           id?: string
           source_id?: string
           spent?: number
+          updated_at?: string
           user_id?: string
         }
         Relationships: [
@@ -232,6 +241,10 @@ export type Database = {
         Returns: boolean
       }
       sync_wallet: {
+        Args: { expected_revision: number; w: Json }
+        Returns: number
+      }
+      validate_wallet_revision: {
         Args: { expected_revision: number; w: Json }
         Returns: number
       }

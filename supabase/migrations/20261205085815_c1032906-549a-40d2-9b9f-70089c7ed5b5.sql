@@ -1,0 +1,12 @@
+drop policy founder_profiles on public.profiles;
+alter policy own_profile on public.profiles using(id=auth.uid() or public.has_role(auth.uid(),'admin'));
+alter table public.expenses add column updated_at timestamptz not null default now();
+alter table public.vault_deposits add column updated_at timestamptz not null default now();
+alter table public.temptations add column updated_at timestamptz not null default now();
+create function public.wallet_updated_at() returns trigger language plpgsql set search_path=public as $$ begin new.updated_at=now();return new;end $$;
+revoke all on function public.wallet_updated_at() from public,anon,authenticated;
+create trigger expenses_updated before update on public.expenses for each row execute function public.wallet_updated_at();
+create trigger deposits_updated before update on public.vault_deposits for each row execute function public.wallet_updated_at();
+create trigger temptations_updated before update on public.temptations for each row execute function public.wallet_updated_at();
+create function public.validate_wallet_revision(w jsonb,expected_revision integer) returns integer language plpgsql set search_path=public as $$ begin if expected_revision is null or expected_revision<0 then raise exception 'Invalid wallet revision';end if; return public.sync_wallet(w,expected_revision);end $$;
+revoke all on function public.validate_wallet_revision(jsonb,integer) from public,anon;grant execute on function public.validate_wallet_revision(jsonb,integer) to authenticated;

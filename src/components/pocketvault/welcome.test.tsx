@@ -4,7 +4,7 @@ import { Welcome } from './welcome';
 
 describe('First visit', () => {
   it.each([
-    ['Make my money last through the month', 'budget'],
+    ['Make my money last until payday', 'budget'],
     ['Think twice about a purchase', 'pause'],
     ['Save for something specific', 'goals'],
     ['See where my money goes', 'expense'],

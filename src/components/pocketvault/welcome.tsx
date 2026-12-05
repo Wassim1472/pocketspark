@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 
 const choices = [
-  ['budget', 'Make my money last through the month'],
+  ['budget', 'Make my money last until payday'],
   ['pause', 'Think twice about a purchase'],
   ['goals', 'Save for something specific'],
   ['expense', 'See where my money goes'],

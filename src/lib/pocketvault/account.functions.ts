@@ -4,10 +4,11 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import type { Json } from '@/integrations/supabase/types';
 
 export const loadAccount = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
- const { data, error } = await context.supabase.from('profiles').select('wallet_snapshot,revision,trial_start_date,is_pro').eq('id', context.userId).single();
+ const { data, error } = await context.supabase.from('profiles').select('id,wallet_snapshot,revision,trial_start_date,is_pro').eq('id', context.userId).single();
  if (error) throw new Error(error.message); return data;
 });
-export const saveAccount = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(z.object({ wallet: z.record(z.string(), z.unknown()), revision: z.number().int().nonnegative() })).handler(async ({ data, context }) => {
+export const saveAccount = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(z.object({ ownerId: z.uuid().optional(), wallet: z.record(z.string(), z.unknown()), revision: z.number().int().nonnegative() })).handler(async ({ data, context }) => {
+ if (data.ownerId && data.ownerId !== context.userId) throw new Error('Account changed. Reconnect to back up this wallet.');
  const result = await context.supabase.rpc('sync_wallet', { w: data.wallet as Json, expected_revision: data.revision });
  if (result.error) throw new Error(result.error.message); return result.data;
 });

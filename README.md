@@ -1,24 +1,26 @@
 # PocketSpark
 
-Implement exactly the screenshot and nothing else
+A daily spending wallet with an optional personal finance planner. Use the existing GitHub repository and VS Code for local development. The app keeps its existing Supabase account integration.
 
-This project was built with [Lovable](https://lovable.dev).
+## Run it locally
 
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/9fcfc3de-104c-4696-b608-3e0ea73db593).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Open this folder in VS Code. In the integrated terminal, run the following commands with Node.js 24 and npm installed.
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+npm ci
 npm run dev
 ```
+
+Open the local URL printed in the terminal. Choose **Skip setup for now** to explore the sample daily budget, or set a budget in your currency. Open **Today → Open money plan** to add income, bills, budgets, goals, debts, assets, investments, emergency savings or annual reserves. Choose a topic directly or use the optional guided questions.
+
+Guest entries persist in that browser. Signing in transfers a guest wallet to the account for backup. The committed Supabase configuration gives project administrators access to backed-up profile snapshots, including planner entries. For a release, check sign-in, backup and sign-out using two test accounts on a staging Supabase project with the intended database policies.
+
+## Check a change
+
+```sh
+npm test
+npx tsc --noEmit
+npm run build
+```
+
+The finance calculations and data upgrades live in `src/lib/pocketvault`. The planner interface lives in `src/components/pocketvault/money-plan.tsx`. The next feature groups and the questions that would support each one are in [the roadmap](roadmap.md).

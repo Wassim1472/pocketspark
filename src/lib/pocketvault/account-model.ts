@@ -1,7 +1,8 @@
+import { mergePlan } from './planner';
 import { catchUp, dayKey, type Wallet } from './model';
 export function mergeGuest(remote: Wallet, guest: Wallet): Wallet {
  const unique = <T extends { id:string }>(a:T[],b:T[]) => [...new Map([...b,...a].map(x=>[x.id,x])).values()];
- return catchUp({ ...remote, expenses:unique(remote.expenses,guest.expenses),deposits:unique(remote.deposits,guest.deposits),temptations:unique(remote.temptations,guest.temptations),checkIns:[...new Map([...guest.checkIns,...remote.checkIns].map(x=>[x.day,x])).values()],streak:Math.max(remote.streak,guest.streak),bestStreak:Math.max(remote.bestStreak,guest.bestStreak),xp:Math.max(remote.xp,guest.xp),coins:Math.max(remote.coins,guest.coins),unlocked:[...new Set([...remote.unlocked,...guest.unlocked])] },dayKey());
+ return catchUp({ ...remote, plan:mergePlan(remote.plan,guest.plan), planNext:!remote.plan.length && remote.planNext === "income" ? guest.planNext : remote.planNext, expenses:unique(remote.expenses,guest.currency === remote.currency ? guest.expenses : guest.expenses.map(e => ({...e, currency:e.currency ?? guest.currency}))),deposits:unique(remote.deposits,guest.deposits),temptations:unique(remote.temptations,guest.temptations),checkIns:[...new Map([...guest.checkIns,...remote.checkIns].map(x=>[x.day,x])).values()],streak:Math.max(remote.streak,guest.streak),bestStreak:Math.max(remote.bestStreak,guest.bestStreak),xp:Math.max(remote.xp,guest.xp),coins:Math.max(remote.coins,guest.coins),unlocked:[...new Set([...remote.unlocked,...guest.unlocked])] },dayKey());
 }
 export function crmMetrics(rows: { streak:number;is_pro:boolean;last_active_at:string|null;trial_start_date:string;referral_days?:number }[],now=new Date()) {
  const start=new Date(now);start.setUTCHours(0,0,0,0);

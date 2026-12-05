@@ -27,3 +27,17 @@ it('can skip without saving financial details', () => {
   expect(close).toHaveBeenCalledOnce();
   expect(save).not.toHaveBeenCalled();
 });
+
+it('keeps reserved spending consistent when a bill is paid and the balance is updated', () => {
+  const save = vi.fn();
+  const plan = { asOf: '2026-12-05', payday: '2026-12-12', currency: '$', cash: 400, bills: 20,
+    items: [{ id: '1', name: 'Phone', amount: 100, due: '2026-12-06', paid: false }] };
+  render(<PaydayDialog plan={plan} today={plan.asOf} currency="$" close={vi.fn()} save={save} />);
+  expect(screen.getByText('$ 40')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Paid' }));
+  expect(screen.getByRole('button', { name: 'Save payday plan' })).toBeDisabled();
+  fireEvent.change(screen.getByLabelText(/available now/), { target: { value: '300' } });
+  expect(screen.getByText('$ 40')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Save payday plan' }));
+  expect(save.mock.calls[0]?.[0]).toMatchObject({ cash: 300, bills: 20, items: [{ paid: true, amount: 100 }] });
+});

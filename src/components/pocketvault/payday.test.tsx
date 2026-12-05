@@ -41,3 +41,18 @@ it('keeps reserved spending consistent when a bill is paid and the balance is up
   fireEvent.click(screen.getByRole('button', { name: 'Save payday plan' }));
   expect(save.mock.calls[0]?.[0]).toMatchObject({ cash: 300, bills: 20, items: [{ paid: true, amount: 100 }] });
 });
+
+it('replans an overdue payday with current cash and bills up to the revised date', () => {
+  const save = vi.fn();
+  const plan = { asOf: '2026-12-05', payday: '2026-12-12', cash: 400, bills: 20, currency: '$',
+    items: [{ id: 'phone', name: 'Phone', due: '2026-12-14', amount: 60, paid: false },
+      { id: 'water', name: 'Water', due: '2026-12-11', amount: 30, paid: true }] };
+  render(<PaydayDialog plan={plan} today="2026-12-13" currency="$" save={save} close={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'My payday is delayed' }));
+  fireEvent.change(screen.getByLabelText('New expected payday'), { target: { value: '2026-12-17' } });
+  expect(screen.getByRole('button', { name: 'Save payday plan' })).toBeDisabled();
+  fireEvent.change(screen.getByLabelText(/available now/), { target: { value: '200' } });
+  expect(screen.getByText('$ 30')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Save payday plan' }));
+  expect(save).toHaveBeenCalledWith({ ...plan, cash: 200, asOf: '2026-12-13', payday: '2026-12-17' });
+});

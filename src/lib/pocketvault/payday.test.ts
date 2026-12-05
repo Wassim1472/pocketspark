@@ -31,3 +31,10 @@ describe('payday plans', () => {
     expect(mergeGuest({ ...wallet, payday: { ...plan, bills: 0 } }, guest).payday?.bills).toBe(0);
   });
 });
+
+it('includes overdue bills and keeps later bills for the next pay period', () => {
+  const bill = { id: 'a', name: 'Internet', amount: 70, due: '2026-03-03', paid: false };
+  const saved = readPayday({ ...plan, items: [bill, { ...bill, id: 'b', due: plan.payday }] });
+  expect(saved?.items).toHaveLength(2);
+  expect(paydayEstimate(saved!).daily).toBe(30);
+});

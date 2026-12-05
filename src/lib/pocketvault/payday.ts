@@ -1,9 +1,12 @@
+export type PaydayBill = { id: string; name: string; due: string; amount: number; paid: boolean };
+
 export type PaydayPlan = {
   payday: string;
   asOf: string;
   currency: string;
   cash: number;
-  bills: number;
+  bills: number; // Unitemized bills reserved for this pay period.
+  items?: PaydayBill[];
 };
 
 function calendarDay(value: unknown) {
@@ -25,11 +28,18 @@ export function readPayday(value: unknown): PaydayPlan | null {
   if (typeof plan.payday !== 'string' || typeof plan.asOf !== 'string' ||
       !(daysUntil(plan.asOf, plan.payday) > 0) || !amount(plan.cash) || !amount(plan.bills) ||
       typeof plan.currency !== 'string' || !plan.currency.trim() || plan.currency.length > 8) return null;
-  return { payday: plan.payday, asOf: plan.asOf, cash: plan.cash, bills: plan.bills, currency: plan.currency.trim() };
+  if (plan.items !== undefined && (!Array.isArray(plan.items) || plan.items.some(bill =>
+    !bill || typeof bill.id !== 'string' || !bill.id || typeof bill.name !== 'string' || !bill.name.trim() ||
+    !Number.isFinite(calendarDay(bill.due)) || !amount(bill.amount) || bill.amount <= 0 || typeof bill.paid !== 'boolean'
+  ) || new Set(plan.items.map(bill => bill.id)).size !== plan.items.length)) return null;
+  return { ...(plan.items?.length ? { items: plan.items } : {}), payday: plan.payday, asOf: plan.asOf, cash: plan.cash, bills: plan.bills, currency: plan.currency.trim() };
 }
 
 export function paydayEstimate(plan: PaydayPlan) {
-  const spareCents = Math.round(plan.cash * 100) - Math.round(plan.bills * 100);
+  const reservedCents = (plan.items ?? [])
+    .filter(bill => !bill.paid && bill.due < plan.payday)
+    .reduce((total, bill) => total + Math.round(bill.amount * 100), Math.round(plan.bills * 100));
+  const spareCents = Math.round(plan.cash * 100) - reservedCents;
   const days = daysUntil(plan.asOf, plan.payday);
   return {
     daily: Math.floor(Math.max(0, spareCents) / days) / 100,

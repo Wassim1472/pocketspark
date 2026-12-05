@@ -52,15 +52,16 @@ const currencyAmount = (currency: string, amount: number) =>
   currency + " " + amount.toLocaleString(undefined, { maximumFractionDigits: 2 });
 type Editor = { topic: Topic; guided: boolean; entry?: PlanEntry };
 type Props = {
+  initialSection?: Topic | null;
   storage?: "guest" | "account" | "preview";
   wallet: Wallet;
   setWallet: Dispatch<SetStateAction<Wallet>>;
   close: () => void;
 };
 
-export function MoneyPlan({ wallet, setWallet, close, storage = "guest" }: Props) {
+export function MoneyPlan({ wallet, setWallet, close, initialSection = null, storage = "guest" }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const [section, setSection] = useState<Topic | null>(null);
+  const [section, setSection] = useState<Topic | null>(initialSection);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [currency, setCurrency] = useState(wallet.currency);

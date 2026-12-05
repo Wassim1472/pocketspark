@@ -9,6 +9,7 @@ import { ArrowDownLeft, ArrowRight, CalendarDays, Check, ChevronRight, CircleHel
 import { Button } from '@/components/ui/button';
 import { VaultArt } from '@/components/pocketvault/vault-art';
 import { ExpenseLogger } from '@/components/pocketvault/expense-logger';
+import { Welcome, type FirstAction } from '@/components/pocketvault/welcome';
 import { Settings } from '@/components/pocketvault/settings';
 import { DailyPulse, WealthMetrics, TemptationTimers, BehavioralTip, IntentRatio } from '@/components/pocketvault/behavior-panels';
 import { ShareModal } from '@/components/pocketvault/share-modal';
@@ -33,8 +34,20 @@ function PocketVault() {
 }
 function WalletScreen() {
  const {wallet,setWallet,loaded,storageError,status,isPro,reconnect}=useWalletSync(); const {user,signOut}=useAccount(); const [account,setAccount]=useState(false); const [dismissBackup,setDismissBackup]=useState(false); const [tab, setTab] = useState<Tab>('today');
- const [logger, setLogger] = useState<{ category: string | null } | null>(null); const [settings, setSettings] = useState(false); const [onboarding, setOnboarding] = useState(false);
- const [planOpen, setPlanOpen] = useState(false);
+ const [logger, setLogger] = useState<{ category: string | null; pauseOnly?: boolean } | null>(null); const [settings, setSettings] = useState(false); const [onboarding, setOnboarding] = useState(false);
+ const [planOpen, setPlanOpen] = useState<false | true | 'goals'>(false);
+ function startWith(action: FirstAction) {
+   setOnboarding(false);
+   if (action === 'budget') {
+     setSettings(true);
+     return;
+   }
+   setWallet(current => ({ ...current, onboarded: true, sampleBudget: true }));
+   if (action === 'goals') setPlanOpen('goals');
+   if (action === 'expense' || action === 'pause') {
+     setLogger({ category: null, pauseOnly: action === 'pause' });
+   }
+ }
  const [share, setShare] = useState(false); const [pro, setPro] = useState(false);
  const [notice, setNotice] = useState(''); const [celebrate, setCelebrate] = useState(false);
  const reduced = useReducedMotion(); const audio = useRef<AudioContext | null>(null);
@@ -86,12 +99,13 @@ function WalletScreen() {
  <div className="local-note"><ShieldCheck size={11} />{storageError ? 'Device storage is unavailable. Changes won’t survive a refresh.' : user ? status || 'Private account backup.' : 'Private by nature. Saved on your device.'}</div>
  </motion.main></AnimatePresence></div>
  <nav className="bottom-dock" aria-label="Main navigation">{([{id:'today',label:'Today',icon:LayoutDashboard},{id:'vault',label:'Vault',icon:LockKeyhole},{id:'streaks',label:'Streaks & skins',icon:Flame},{id:'history',label:'History',icon:History}] as const).map(item => <Button key={item.id} variant="dock" className="dock-button" data-active={tab === item.id} aria-current={tab === item.id ? 'page' : undefined} onClick={() => { setTab(item.id); window.scrollTo({top:0,behavior: reduced ? 'instant' : 'smooth'}); }}><item.icon />{item.label}</Button>)}</nav>
- {planOpen && <MoneyPlan storage={user ? "account" : "guest"} wallet={wallet} setWallet={setWallet} close={() => setPlanOpen(false)} />}
- {logger && <ExpenseLogger wallet={wallet} initialCategory={logger.category} close={() => setLogger(null)} money={money} save={saveExpense} park={park} custom={name => setWallet(s => ({...s,customCategories:[...s.customCategories,name]}))} />}
+ {planOpen && <MoneyPlan initialSection={planOpen === 'goals' ? 'goals' : null} storage={user ? "account" : "guest"} wallet={wallet} setWallet={setWallet} close={() => setPlanOpen(false)} />}
+ {logger && <ExpenseLogger pauseOnly={logger.pauseOnly ?? false} wallet={wallet} initialCategory={logger.category} close={() => setLogger(null)} money={money} save={saveExpense} park={park} custom={name => setWallet(s => ({...s,customCategories:[...s.customCategories,name]}))} />}
  {account && <AccountDialog close={()=>setAccount(false)} />}
  {share && <ShareModal wallet={wallet} rank={rank ?? 'Penny Saver'} money={money} close={() => setShare(false)} notify={setNotice} />}
  {pro && <ProModal wallet={wallet} money={money} close={() => setPro(false)} notify={setNotice} onReferral={() => setWallet(s => claimReferral(s))} />}
- {(settings || onboarding) && <Settings accountEmail={user?.email??null} syncStatus={status} isPro={isPro} openAccount={()=>{setSettings(false);setAccount(true);}} signOut={()=>void signOut()} reconnect={reconnect} wallet={wallet} onboarding={onboarding} skip={() => { setWallet(s => ({...s, onboarded:true, sampleBudget:true})); setOnboarding(false); setSettings(false); }} openPro={() => { setSettings(false); setPro(true); }} close={() => { setSettings(false); setOnboarding(false); }} save={(budget,currency,profile) => { setWallet(s => ({...s,budget,currency,profile,onboarded:true,sampleBudget:false,expenses: s.currency === currency ? s.expenses : s.expenses.map(e => ({...e, currency:e.currency ?? s.currency}))})); setOnboarding(false); setSettings(false); }} reset={() => { setWallet(initialWallet()); setSettings(false); setOnboarding(true); setTab('today'); setNotice('A clean slate. Make it a good one.'); }} />}
+ {onboarding && !settings && <Welcome choose={startWith} />}
+ {settings && <Settings accountEmail={user?.email??null} syncStatus={status} isPro={isPro} openAccount={()=>{setSettings(false);setAccount(true);}} signOut={()=>void signOut()} reconnect={reconnect} wallet={wallet} onboarding={!wallet.onboarded} skip={() => { setWallet(s => ({...s, onboarded:true, sampleBudget:true})); setOnboarding(false); setSettings(false); }} openPro={() => { setSettings(false); setPro(true); }} close={() => { setSettings(false); setOnboarding(false); }} save={(budget,currency,profile) => { setWallet(s => ({...s,budget,currency,profile,onboarded:true,sampleBudget:false,expenses: s.currency === currency ? s.expenses : s.expenses.map(e => ({...e, currency:e.currency ?? s.currency}))})); setOnboarding(false); setSettings(false); }} reset={() => { setWallet(initialWallet()); setSettings(false); setOnboarding(true); setTab('today'); setNotice('A clean slate. Make it a good one.'); }} />}
  <AnimatePresence>{notice && <motion.div role="status" className="toast-note" initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} exit={{opacity:0}}><Check size={15} className="text-primary" />{notice}</motion.div>}</AnimatePresence>
  {celebrate && !reduced && <div className="coin-rain" aria-hidden="true">{Array.from({length:18},(_,i) => <motion.span key={i} className="falling-coin" initial={{x:`${(i*7+3)%100}vw`,y:-40,rotate:0}} animate={{y:'105vh',rotate:i%2 ? 360 : -360}} transition={{duration:1.4+(i%4)*.2,delay:(i%6)*.07}}><Coins size={20+i%3*6} /></motion.span>)}</div>}
  </div>;

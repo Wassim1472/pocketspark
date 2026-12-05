@@ -1,0 +1,2 @@
+do $$ declare definition text; patched text; begin select pg_get_functiondef('public.sync_wallet(jsonb,integer)'::regprocedure) into definition; patched:=replace(definition,'if uid is null then','if expected_revision is null or expected_revision < 0 then raise exception ''Invalid wallet revision''; end if; if uid is null then');if patched=definition then raise exception 'Sync revision guard could not be installed';end if;execute patched;end $$;
+drop function public.validate_wallet_revision(jsonb,integer);

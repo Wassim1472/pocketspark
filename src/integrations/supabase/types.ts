@@ -244,10 +244,6 @@ export type Database = {
         Args: { expected_revision: number; w: Json }
         Returns: number
       }
-      validate_wallet_revision: {
-        Args: { expected_revision: number; w: Json }
-        Returns: number
-      }
     }
     Enums: {
       app_role: "admin" | "user"

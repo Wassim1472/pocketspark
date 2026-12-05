@@ -8,6 +8,7 @@ export type Temptation = { itemName?: string; id: string; category: string; amou
 export type CheckIn = { day: string; answer: string };
 export type Deposit = { id: string; day: string; amount: number; spent: number; allowance: number };
 export type Wallet = {
+  todayView: 'small' | 'full' | null;
   focus: FirstAction | null;
   payday: PaydayPlan | null; version: 1; plan: PlanEntry[]; planNext: Topic | null; sampleBudget: boolean; onboarded: boolean; currency: string; budget: number; day: string;
   expenses: Expense[]; deposits: Deposit[]; streak: number; bestStreak: number;
@@ -18,7 +19,7 @@ export type Wallet = {
 export const round = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 export function dayKey(date = new Date()) { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
 export function nextDay(day: string) { const d = new Date(`${day}T12:00:00`); d.setDate(d.getDate() + 1); return dayKey(d); }
-export function initialWallet(now = new Date()): Wallet { return { version: 1, focus: null, payday: null, plan: [], planNext: "income", sampleBudget: false, onboarded: false, currency: '$', budget: 1500, day: dayKey(now), expenses: [], deposits: [], streak: 0, bestStreak: 0, dayStartStreak: 0, xp: 0, coins: 0, theme: 'emerald', unlocked: ['emerald'], muted: true, customCategories: [], profile: { monthlyIncome: null, workHours: null, fixedCosts: null }, temptations: [], checkIns: [], trialStartDate: now.toISOString(), referralClaimed: false }; }
+export function initialWallet(now = new Date()): Wallet { return { version: 1, todayView: null, focus: null, payday: null, plan: [], planNext: "income", sampleBudget: false, onboarded: false, currency: '$', budget: 1500, day: dayKey(now), expenses: [], deposits: [], streak: 0, bestStreak: 0, dayStartStreak: 0, xp: 0, coins: 0, theme: 'emerald', unlocked: ['emerald'], muted: true, customCategories: [], profile: { monthlyIncome: null, workHours: null, fixedCosts: null }, temptations: [], checkIns: [], trialStartDate: now.toISOString(), referralClaimed: false }; }
 export const allowance = (s: Wallet) => round(s.profile.monthlyIncome !== null && s.profile.fixedCosts !== null ? Math.max(0, s.profile.monthlyIncome - s.profile.fixedCosts) / 30 : s.budget / 30);
 export const hourlyWage = (s: Wallet) => s.profile.monthlyIncome !== null && s.profile.workHours !== null && s.profile.workHours > 0 ? s.profile.monthlyIncome / (s.profile.workHours * 52 / 12) : null;
 export const lifeMinutes = (s: Wallet, amount: number) => { const wage = hourlyWage(s); return wage !== null && wage > 0 ? amount / wage * 60 : null; };
@@ -125,6 +126,6 @@ export function readWallet(raw: string | null): Wallet {
     const temptations = Array.isArray(s.temptations) ? s.temptations.filter(t => typeof t.id === 'string' && typeof t.category === 'string' && Number.isFinite(t.amount) && t.amount > 0 && Number.isFinite(Date.parse(t.createdAt)) && (t.claimedAt === null || Number.isFinite(Date.parse(t.claimedAt)))) : [];
     const checkIns = Array.isArray(s.checkIns) ? s.checkIns.filter(c => typeof c.day === 'string' && typeof c.answer === 'string') : [];
     const trialStartDate = typeof s.trialStartDate === 'string' && Number.isFinite(Date.parse(s.trialStartDate)) ? s.trialStartDate : base.trialStartDate;
-    return catchUp({ ...base, ...s, focus: readFocus(s.focus), payday: readPayday(s.payday), plan: readPlan(s.plan), planNext: s.planNext === null || topicOrder.includes(s.planNext) ? s.planNext : "income", sampleBudget: s.sampleBudget === true, profile, temptations, checkIns, trialStartDate, referralClaimed: s.referralClaimed === true }, dayKey());
+    return catchUp({ ...base, ...s, todayView: s.todayView === 'small' || s.todayView === 'full' ? s.todayView : null, focus: readFocus(s.focus), payday: readPayday(s.payday), plan: readPlan(s.plan), planNext: s.planNext === null || topicOrder.includes(s.planNext) ? s.planNext : "income", sampleBudget: s.sampleBudget === true, profile, temptations, checkIns, trialStartDate, referralClaimed: s.referralClaimed === true }, dayKey());
   } catch { return initialWallet(); }
 }

@@ -12,9 +12,10 @@
 - [x] Verify migration, financial rules, sharing, referral, and phone/desktop flows
 
 # Account backup and Founder CRM
-- [ ] Create private account and wallet tables with strict ownership rules
-- [ ] Add email/password and magic-link authentication and durable sync
-- [ ] Add secure Founder CRM and trial/Pro actions
-- [ ] Assign Founder access after admin email is provided
-- [ ] Verify guest flow, account sync, and access isolation
-- [ ] Enable Founder role for the confirmed email after email verification
+- [x] Create private account and wallet tables with strict ownership rules
+- [x] Add email/password and magic-link authentication and durable sync
+- [x] Add secure Founder CRM and trial/Pro actions
+- [x] Configure automatic Founder access for the verified admin email
+- [x] Verify phone/desktop guest flow, persistence, unsigned admin redirect, and 55 tests
+- [ ] Verify signed-in backup and CRM actions — external Supabase does not provide a test session
+- [ ] Activate Founder account — waits for sign-up and email confirmation

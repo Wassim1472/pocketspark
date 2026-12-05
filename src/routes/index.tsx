@@ -1,3 +1,4 @@
+import { PaydayCard, PaydayDialog } from '@/components/pocketvault/payday';
 import { MoneyPlan } from '@/components/pocketvault/money-plan';
 import { AccountDialog } from '@/components/pocketvault/account-dialog';
 import { useAccount } from '@/components/pocketvault/account-provider';
@@ -36,13 +37,11 @@ function WalletScreen() {
  const {wallet,setWallet,loaded,storageError,status,isPro,reconnect}=useWalletSync(); const {user,signOut}=useAccount(); const [account,setAccount]=useState(false); const [dismissBackup,setDismissBackup]=useState(false); const [tab, setTab] = useState<Tab>('today');
  const [logger, setLogger] = useState<{ category: string | null; pauseOnly?: boolean } | null>(null); const [settings, setSettings] = useState(false); const [onboarding, setOnboarding] = useState(false);
  const [planOpen, setPlanOpen] = useState<false | true | 'goals'>(false);
+ const [paydayOpen, setPaydayOpen] = useState(false);
  function startWith(action: FirstAction) {
    setOnboarding(false);
-   if (action === 'budget') {
-     setSettings(true);
-     return;
-   }
    setWallet(current => ({ ...current, onboarded: true, sampleBudget: true }));
+   if (action === 'budget') setPaydayOpen(true);
    if (action === 'goals') setPlanOpen('goals');
    if (action === 'expense' || action === 'pause') {
      setLogger({ category: null, pauseOnly: action === 'pause' });
@@ -83,6 +82,7 @@ function WalletScreen() {
  {tab === 'today' && <>
  {heading('A little mindful. A lot more you.', 'Small choices today. Bigger possibilities tomorrow.')}
  {loaded && !user && wallet.expenses.length>0 && !dismissBackup && <div className="flex flex-wrap justify-between items-center gap-3 border-y border-border py-3 mb-5"><span className="text-sm text-muted-foreground">Keep your first little wins safe.</span><div className="flex gap-2"><Button variant="outline" size="sm" onClick={()=>setAccount(true)}>Back up my vault</Button><Button variant="ghost" size="sm" onClick={()=>setDismissBackup(true)}>Not now</Button></div></div>}
+ <PaydayCard plan={wallet.payday} today={dayKey()} edit={() => setPaydayOpen(true)} />
  <section className="plan-launch"><div><h2>Your money plan</h2><p>Income, bills, goals and debt in one place.</p></div><Button variant="outline" onClick={() => setPlanOpen(true)}>Open money plan<ArrowRight size={15} /></Button></section>
  {loaded && <DailyPulse wallet={wallet} answer={checkIn} />}
  <div className="today-grid"><section className="balance-panel"><div className="section-label"><span>Your daily pocket</span><span className="live-label">Live balance</span></div>
@@ -99,6 +99,7 @@ function WalletScreen() {
  <div className="local-note"><ShieldCheck size={11} />{storageError ? 'Device storage is unavailable. Changes won’t survive a refresh.' : user ? status || 'Private account backup.' : 'Private by nature. Saved on your device.'}</div>
  </motion.main></AnimatePresence></div>
  <nav className="bottom-dock" aria-label="Main navigation">{([{id:'today',label:'Today',icon:LayoutDashboard},{id:'vault',label:'Vault',icon:LockKeyhole},{id:'streaks',label:'Streaks & skins',icon:Flame},{id:'history',label:'History',icon:History}] as const).map(item => <Button key={item.id} variant="dock" className="dock-button" data-active={tab === item.id} aria-current={tab === item.id ? 'page' : undefined} onClick={() => { setTab(item.id); window.scrollTo({top:0,behavior: reduced ? 'instant' : 'smooth'}); }}><item.icon />{item.label}</Button>)}</nav>
+ {paydayOpen && <PaydayDialog plan={wallet.payday} today={dayKey()} currency={wallet.currency} close={() => setPaydayOpen(false)} save={payday => { setWallet(current => ({ ...current, payday })); setPaydayOpen(false); }} />}
  {planOpen && <MoneyPlan initialSection={planOpen === 'goals' ? 'goals' : null} storage={user ? "account" : "guest"} wallet={wallet} setWallet={setWallet} close={() => setPlanOpen(false)} />}
  {logger && <ExpenseLogger pauseOnly={logger.pauseOnly ?? false} wallet={wallet} initialCategory={logger.category} close={() => setLogger(null)} money={money} save={saveExpense} park={park} custom={name => setWallet(s => ({...s,customCategories:[...s.customCategories,name]}))} />}
  {account && <AccountDialog close={()=>setAccount(false)} />}

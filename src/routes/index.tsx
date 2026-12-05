@@ -12,7 +12,8 @@ import { ArrowDownLeft, ArrowRight, CalendarDays, Check, ChevronRight, CircleHel
 import { Button } from '@/components/ui/button';
 import { VaultArt } from '@/components/pocketvault/vault-art';
 import { ExpenseLogger } from '@/components/pocketvault/expense-logger';
-import { Welcome, type FirstAction } from '@/components/pocketvault/welcome';
+import { Welcome } from '@/components/pocketvault/welcome';
+import { choices, type FirstAction } from '@/lib/pocketvault/focus';
 import { Settings } from '@/components/pocketvault/settings';
 import { DailyPulse, WealthMetrics, TemptationTimers, BehavioralTip, IntentRatio } from '@/components/pocketvault/behavior-panels';
 import { ShareModal } from '@/components/pocketvault/share-modal';
@@ -40,15 +41,22 @@ function WalletScreen() {
  const [logger, setLogger] = useState<{ category: string | null; pauseOnly?: boolean } | null>(null); const [settings, setSettings] = useState(false); const [onboarding, setOnboarding] = useState(false);
  const [planOpen, setPlanOpen] = useState<false | true | 'goals'>(false);
  const [paydayOpen, setPaydayOpen] = useState(false);
- function startWith(action: FirstAction) {
-   setOnboarding(false);
-   setWallet(current => ({ ...current, onboarded: true, sampleBudget: true }));
+ const [changingFocus, setChangingFocus] = useState(false);
+ function openFocus(action: FirstAction) {
    if (action === 'budget') setPaydayOpen(true);
    if (action === 'goals') setPlanOpen('goals');
    if (action === 'expense' || action === 'pause') {
      setLogger({ category: null, pauseOnly: action === 'pause' });
    }
  }
+ function startWith(action: FirstAction) {
+   setWallet(current => ({ ...current, onboarded: true, sampleBudget: true, focus: action }));
+   setOnboarding(false);
+   openFocus(action);
+ }
+ const focus = wallet.focus;
+ const focusLabel = choices.find(([key]) => key === focus)?.[1];
+ const focusActions = { budget: 'Open payday plan', pause: 'Pause a purchase', goals: 'View savings goals', expense: 'Log an expense' };
  const [share, setShare] = useState(false); const [pro, setPro] = useState(false);
  const [notice, setNotice] = useState(''); const [celebrate, setCelebrate] = useState(false);
  const reduced = useReducedMotion(); const audio = useRef<AudioContext | null>(null);
@@ -83,6 +91,15 @@ function WalletScreen() {
  {wallet.sampleBudget && <p className="plan-sample">Your daily pocket uses a sample budget. <button onClick={() => setSettings(true)}>Set my budget</button></p>}
  {tab === 'today' && <>
  {heading('A little mindful. A lot more you.', 'Small choices today. Bigger possibilities tomorrow.')}
+ {focus && focus !== 'explore' ? (
+   <section className="plan-launch" aria-label="Your focus">
+     <div><p>Your focus</p><h2>{focusLabel}</h2></div>
+     <div className="flex flex-wrap gap-2">
+       <Button onClick={() => focus === 'goals' ? setTab('vault') : openFocus(focus)}>{focusActions[focus]}</Button>
+       <Button variant="ghost" onClick={() => setChangingFocus(true)}>Change my focus</Button>
+     </div>
+   </section>
+ ) : <Button variant="ghost" onClick={() => setChangingFocus(true)}>Choose my focus</Button>}
  {loaded && !user && wallet.expenses.length>0 && !dismissBackup && <div className="flex flex-wrap justify-between items-center gap-3 border-y border-border py-3 mb-5"><span className="text-sm text-muted-foreground">Keep your first little wins safe.</span><div className="flex gap-2"><Button variant="outline" size="sm" onClick={()=>setAccount(true)}>Back up my vault</Button><Button variant="ghost" size="sm" onClick={()=>setDismissBackup(true)}>Not now</Button></div></div>}
  <PaydayCard plan={wallet.payday} today={dayKey()} edit={() => setPaydayOpen(true)} />
  <PurchasePauses items={wallet.temptations} money={money} start={() => setLogger({ category: null, pauseOnly: true })} openVault={() => setTab('vault')} />
@@ -108,6 +125,10 @@ function WalletScreen() {
  {account && <AccountDialog close={()=>setAccount(false)} />}
  {share && <ShareModal wallet={wallet} rank={rank ?? 'Penny Saver'} money={money} close={() => setShare(false)} notify={setNotice} />}
  {pro && <ProModal wallet={wallet} money={money} close={() => setPro(false)} notify={setNotice} onReferral={() => setWallet(s => claimReferral(s))} />}
+ {changingFocus && <Welcome cancel={() => setChangingFocus(false)} choose={action => {
+   setWallet(current => ({ ...current, focus: action }));
+   setChangingFocus(false);
+ }} />}
  {onboarding && !settings && <Welcome choose={startWith} />}
  {settings && <Settings accountEmail={user?.email??null} syncStatus={status} isPro={isPro} openAccount={()=>{setSettings(false);setAccount(true);}} signOut={()=>void signOut()} reconnect={reconnect} wallet={wallet} onboarding={!wallet.onboarded} skip={() => { setWallet(s => ({...s, onboarded:true, sampleBudget:true})); setOnboarding(false); setSettings(false); }} openPro={() => { setSettings(false); setPro(true); }} close={() => { setSettings(false); setOnboarding(false); }} save={(budget,currency,profile) => { setWallet(s => ({...s,budget,currency,profile,onboarded:true,sampleBudget:false,expenses: s.currency === currency ? s.expenses : s.expenses.map(e => ({...e, currency:e.currency ?? s.currency}))})); setOnboarding(false); setSettings(false); }} reset={() => { setWallet(initialWallet()); setSettings(false); setOnboarding(true); setTab('today'); setNotice('A clean slate. Make it a good one.'); }} />}
  <AnimatePresence>{notice && <motion.div role="status" className="toast-note" initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} exit={{opacity:0}}><Check size={15} className="text-primary" />{notice}</motion.div>}</AnimatePresence>

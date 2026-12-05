@@ -16,3 +16,12 @@ describe('First visit', () => {
     expect(choose).toHaveBeenCalledWith(action);
   });
 });
+
+it('keeps the current focus when the change dialog is dismissed', () => {
+  const choose = vi.fn();
+  const cancel = vi.fn();
+  render(<Welcome choose={choose} cancel={cancel} />);
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+  expect(cancel).toHaveBeenCalledOnce();
+  expect(choose).not.toHaveBeenCalled();
+});

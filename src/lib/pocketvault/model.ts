@@ -2,7 +2,7 @@ import { readFocus, type FirstAction } from './focus';
 import { readPayday, type PaydayPlan } from './payday';
 import { readPlan, topicOrder, type PlanEntry, type Topic } from "./planner";
 export type SpendingIntent = 'need' | 'want';
-export type Expense = { id: string; category: string; amount: number; time: string; day: string; currency?: string; intent?: SpendingIntent };
+export type Expense = { note?: string; id: string; category: string; amount: number; time: string; day: string; currency?: string; intent?: SpendingIntent };
 export type FinancialProfile = { monthlyIncome: number | null; workHours: number | null; fixedCosts: number | null };
 export type Temptation = { itemName?: string; id: string; category: string; amount: number; createdAt: string; claimedAt: string | null };
 export type CheckIn = { day: string; answer: string };
@@ -86,7 +86,12 @@ export function defaultIntent(category: string): SpendingIntent {
 export function logExpense(s: Wallet, e: Expense): Wallet {
   const expenses = [e, ...s.expenses];
   const over = expenses.filter(x => x.day === s.day).reduce((n, x) => n + x.amount, 0) > allowance(s);
-  return { ...s, expenses, streak: over ? 0 : s.streak };
+  const deposits = e.day === s.day ? s.deposits : s.deposits.map(d => {
+    if (d.day !== e.day) return d;
+    const spent = round(d.spent + e.amount);
+    return { ...d, spent, amount: round(Math.max(0, d.allowance - spent)) };
+  });
+  return { ...s, expenses, deposits, streak: over ? 0 : s.streak };
 }
 export function deleteExpense(s: Wallet, id: string): Wallet {
   const removed = s.expenses.find(e => e.id === id);
@@ -95,6 +100,10 @@ export function deleteExpense(s: Wallet, id: string): Wallet {
   const deposits = s.deposits.map(d => d.day === removed.day ? { ...d, spent: round(d.spent - removed.amount), amount: round(Math.max(0, d.allowance - (d.spent - removed.amount))) } : d);
   const todaySpent = expenses.filter(e => e.day === s.day).reduce((n, e) => n + e.amount, 0);
   return { ...s, expenses, deposits, streak: removed.day === s.day && todaySpent <= allowance(s) ? s.dayStartStreak : s.streak };
+}
+export function editExpense(s: Wallet, updated: Expense): Wallet {
+  if (!s.expenses.some(e => e.id === updated.id)) return s;
+  return logExpense(deleteExpense(s, updated.id), updated);
 }
 export function rollover(s: Wallet): Wallet {
   if (s.sampleBudget) return { ...s, day: nextDay(s.day) };

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { initialWallet, allowance, remaining, rollover, logExpense, deleteExpense, equipTheme, catchUp, readWallet, hourlyWage, lifeMinutes, futureValue, freedomDays, parkTemptation, claimTemptation, completeCheckIn, vaultTotal, vaultLevel, defaultIntent, freedomRunway, projectedDailySavings, intentBreakdown, trialDaysLeft, claimReferral } from './model';
+import { initialWallet, allowance, remaining, rollover, logExpense, editExpense, deleteExpense, equipTheme, catchUp, readWallet, hourlyWage, lifeMinutes, futureValue, freedomDays, parkTemptation, claimTemptation, completeCheckIn, vaultTotal, vaultLevel, defaultIntent, freedomRunway, projectedDailySavings, intentBreakdown, trialDaysLeft, claimReferral } from './model';
 const wallet = () => ({ ...initialWallet(), onboarded: true, budget: 1500, day: '2026-11-29', streak: 5, dayStartStreak: 5 });
 const expense = { id: '1', category: 'Coffee & Cafe', amount: 10, day: '2026-11-29', time: '2026-11-29T10:00:00Z' };
 describe('PocketVault rules', () => {
@@ -42,4 +42,17 @@ describe('PocketVault rules', () => {
   it('splits classified spending into 75 percent needs and 25 percent wants', () => { const split = intentBreakdown([{ ...expense, amount: 30, intent: 'need' as const }, { ...expense, id: '2', amount: 10, intent: 'want' as const }, { ...expense, id: 'legacy', amount: 1000 }]); expect(split.total).toBe(40); expect(split.needPercent).toBe(75); expect(split.wantPercent).toBe(25); });
   it('starts each new wallet with a 7-day free trial on first launch', () => { const launch = new Date('2026-12-02T12:00:00Z'); const s = { ...wallet(), trialStartDate: launch.toISOString() }; expect(initialWallet(launch).trialStartDate).toBe(launch.toISOString()); expect(trialDaysLeft(s, launch)).toBe(7); expect(trialDaysLeft(s, new Date('2026-12-08T12:00:00Z'))).toBe(1); expect(trialDaysLeft(s, new Date('2026-12-09T12:00:00Z'))).toBe(0); });
   it('adds 7 referral days once without resetting the original trial start', () => { const launch = new Date('2026-12-02T12:00:00Z'); const s = { ...wallet(), trialStartDate: launch.toISOString() }; const referred = claimReferral(s); expect(trialDaysLeft(referred, launch)).toBe(14); expect(referred.trialStartDate).toBe(launch.toISOString()); expect(claimReferral(referred)).toBe(referred); });
+});
+
+it('reconciles a backdated purchase, correction, and move to today', () => {
+  const closed = rollover(wallet());
+  const logged = logExpense(closed, { ...expense, note: 'Bus home' });
+  expect(logged.deposits[0]).toMatchObject({ amount: 40, spent: 10 });
+  expect(remaining(logged)).toBe(50);
+  const edited = editExpense(logged, { ...expense, amount: 4 });
+  expect(edited.expenses).toHaveLength(1);
+  expect(edited.deposits[0]).toMatchObject({ amount: 46, spent: 4 });
+  const moved = editExpense(edited, { ...expense, amount: 4, day: closed.day });
+  expect(moved.deposits[0]).toMatchObject({ amount: 50, spent: 0 });
+  expect(remaining(moved)).toBe(46);
 });

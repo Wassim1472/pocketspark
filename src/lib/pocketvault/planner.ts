@@ -240,6 +240,18 @@ export function mergePlan(preferred: PlanEntry[], incoming: PlanEntry[]): PlanEn
   }
   return [...byId.values()];
 }
+export function contributeToGoal(goal: PlanEntry, amount: string, now: number): PlanEntry {
+  if (goal.deleted || goal.topic !== "goals" || !/^\d+(\.\d{1,2})?$/.test(amount)) return goal;
+  const cents = Math.round(Number(amount) * 100);
+  const total = cents + Math.round(Number(goal.answers['saved'] || 0) * 100);
+  if (cents <= 0 || !Number.isSafeInteger(total) || total > 1e14) return goal;
+  return {
+    ...goal,
+    answers: { ...goal.answers, saved: String(total / 100) },
+    updatedAt: Math.max(now, goal.updatedAt + 1),
+  };
+}
+
 export const entryName = (entry: PlanEntry) =>
   entry.answers["name"] ||
   entry.answers["category"] ||

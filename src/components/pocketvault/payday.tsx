@@ -30,6 +30,7 @@ export function PaydayCard({ plan, today, edit }: { plan: PaydayPlan | null; tod
 export function PaydayDialog({ plan, today, currency, save, close }: {
   plan: PaydayPlan | null; today: string; currency: string; save: (value: PaydayPlan) => void; close: () => void;
 }) {
+  const [late, setLate] = useState(false);
   const current = plan?.asOf === today;
   const [date, setDate] = useState(plan && plan.payday > today ? plan.payday : '');
   const [unit, setUnit] = useState(plan?.currency ?? currency);
@@ -40,15 +41,24 @@ export function PaydayDialog({ plan, today, currency, save, close }: {
   function updateBill(id: string, changes: Partial<Omit<PaydayBill, 'amount'>> & { amount?: string }) {
     setItems(current => current.map(bill => bill.id === id ? { ...bill, ...changes } : bill));
   }
-  const draft = cash.trim() && bills.trim() ? readPayday({ payday: date, asOf: today, currency: unit, cash: Number(cash), bills: Number(bills), items: items.map(bill => ({ ...bill, name: bill.name.trim(), amount: Number(bill.amount) })) }) : null;
+  const earliestPayday = nextDay(late && plan && plan.payday > today ? plan.payday : today);
+  const draft = date >= earliestPayday && cash.trim() && bills.trim() ? readPayday({ payday: date, asOf: today, currency: unit, cash: Number(cash), bills: Number(bills), items: items.map(bill => ({ ...bill, name: bill.name.trim(), amount: Number(bill.amount) })) }) : null;
   const estimate = draft && paydayEstimate(draft);
   return <Dialog open onOpenChange={open => { if (!open) close(); }}>
     <DialogContent className="modal-content max-h-[85dvh] overflow-y-auto">
-      <DialogTitle>Make my money last until payday</DialogTitle>
-      <DialogDescription>Start with today’s balance. Set aside bills due before your next pay arrives.</DialogDescription>
+      <DialogTitle>{late ? 'Adjust for a late payday' : 'Make my money last until payday'}</DialogTitle>
+      <DialogDescription>{late && plan
+        ? 'Your previous payday was ' + plan.payday + '. Enter the new expected date and the money you have today. Review the bills due before then.'
+        : 'Start with today’s balance. Set aside bills due before your next pay arrives.'}</DialogDescription>
+      {plan && !late && <Button type="button" variant="outline" onClick={() => {
+        setLate(true);
+        setDate('');
+        setCash('');
+        if (plan.payday <= today) setBills(String(plan.bills));
+      }}>My payday is delayed</Button>}
       <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (draft) save(draft); }}>
-        <label className="form-label block">When is your next payday?
-          <input className="form-input" type="date" min={nextDay(today)} value={date} required onChange={e => setDate(e.target.value)} />
+        <label className="form-label block">{late ? 'New expected payday' : 'When is your next payday?'}
+          <input className="form-input" type="date" min={earliestPayday} value={date} required onChange={e => setDate(e.target.value)} />
         </label>
         <label className="form-label block">Currency for this plan
           <input className="form-input" maxLength={8} value={unit} required onChange={e => setUnit(e.target.value)} />

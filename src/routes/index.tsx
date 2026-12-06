@@ -1,6 +1,7 @@
 import { PurchasePreview } from '@/components/pocketvault/purchase-preview';
 import { VaultGoals } from '@/components/pocketvault/vault-goals';
 import { PurchasePauses } from '@/components/pocketvault/purchase-pauses';
+import { confirmPayday } from '@/lib/pocketvault/payday';
 import { PaydayCard, PaydayDialog } from '@/components/pocketvault/payday';
 import { MoneyPlan } from '@/components/pocketvault/money-plan';
 import { AccountDialog } from '@/components/pocketvault/account-dialog';
@@ -112,7 +113,11 @@ function WalletScreen() {
  {loaded && !user && wallet.expenses.length>0 && !dismissBackup && <div className="flex flex-wrap justify-between items-center gap-3 border-y border-border py-3 mb-5"><span className="text-sm text-muted-foreground">Keep your first little wins safe.</span><div className="flex gap-2"><Button variant="outline" size="sm" onClick={()=>setAccount(true)}>Back up my vault</Button><Button variant="ghost" size="sm" onClick={()=>setDismissBackup(true)}>Not now</Button></div></div>}
  {loaded && <PurchasePreview wallet={wallet} money={money} />}
  {wallet.todayView !== 'small' && <>
- <PaydayCard plan={wallet.payday} today={dayKey()} edit={() => setPaydayOpen(true)} />
+ <PaydayCard wallet={wallet} saveRefunds={refunds => setWallet(current => {
+   const plan = current.payday;
+   if (!plan?.tracking || plan !== wallet.payday) return current;
+   return { ...current, payday: { ...plan, tracking: { ...plan.tracking, refunds } } };
+ })} plan={wallet.payday} today={dayKey()} edit={() => setPaydayOpen(true)} />
  <PurchasePauses items={wallet.temptations} money={money} start={() => setLogger({ category: null, pauseOnly: true })} openVault={() => setTab('vault')} />
  <section className="plan-launch"><div><h2>Your money plan</h2><p>Income, bills, goals and debt in one place.</p></div><Button variant="outline" onClick={() => setPlanOpen(true)}>Open money plan<ArrowRight size={15} /></Button></section>
  {loaded && <DailyPulse wallet={wallet} answer={checkIn} />}
@@ -146,7 +151,7 @@ function WalletScreen() {
  <div className="local-note"><ShieldCheck size={11} />{storageError ? 'Device storage is unavailable. Changes won’t survive a refresh.' : user ? status || 'Private account backup.' : 'Private by nature. Saved on your device.'}</div>
  </motion.main></AnimatePresence></div>
  <nav className="bottom-dock" aria-label="Main navigation">{([{id:'today',label:'Today',icon:LayoutDashboard},{id:'vault',label:'Vault',icon:LockKeyhole},{id:'streaks',label:'Streaks & skins',icon:Flame},{id:'history',label:'History',icon:History}] as const).map(item => <Button key={item.id} variant="dock" className="dock-button" data-active={tab === item.id} aria-current={tab === item.id ? 'page' : undefined} onClick={() => { setTab(item.id); window.scrollTo({top:0,behavior: reduced ? 'instant' : 'smooth'}); }}><item.icon />{item.label}</Button>)}</nav>
- {paydayOpen && <PaydayDialog plan={wallet.payday} today={dayKey()} currency={wallet.currency} close={() => setPaydayOpen(false)} save={payday => { setWallet(current => ({ ...current, payday })); setPaydayOpen(false); }} />}
+ {paydayOpen && <PaydayDialog wallet={wallet} plan={wallet.payday} today={dayKey()} currency={wallet.currency} close={() => setPaydayOpen(false)} save={payday => { setWallet(current => ({ ...current, payday: confirmPayday(payday, current) })); setPaydayOpen(false); }} />}
  {planOpen && <MoneyPlan initialSection={planOpen === 'goals' ? 'goals' : null} storage={user ? "account" : "guest"} wallet={wallet} setWallet={setWallet} close={() => setPlanOpen(false)} />}
  {logger && <ExpenseLogger {...logger} pauseOnly={logger.pauseOnly ?? false} wallet={wallet} initialCategory={logger.category} close={() => setLogger(null)} money={money} save={saveExpense} park={park} custom={name => setWallet(s => ({...s,customCategories:[...s.customCategories,name]}))} />}
  {account && <AccountDialog close={()=>setAccount(false)} />}

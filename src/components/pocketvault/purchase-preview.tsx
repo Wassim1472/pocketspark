@@ -18,7 +18,7 @@ export function PurchasePreview({ wallet, money }: { wallet: Wallet; money: (val
       {result && <>
         {result.dailyLeft === null ? <p>Today’s expenses include another currency, so a daily comparison is unavailable.</p>
           : <p>{wallet.sampleBudget ? 'Sample daily budget' : 'Today’s budget'}: <strong>{money(Math.abs(result.dailyLeft))} {result.dailyLeft < 0 ? 'over budget' : 'left'}</strong> after this purchase.</p>}
-        {result.payday ? <p>Using the balance and bills saved in today’s payday plan, this purchase would leave
+        {result.payday ? <p>Using {wallet.payday?.tracking ? 'your updated payday balance and reserved bills' : 'the balance and bills saved today'}, this purchase would leave
           {' '}{result.payday.shortfall > 0 ? <strong>a {money(result.payday.shortfall)} shortfall before payday</strong>
             : <strong>{money(result.payday.daily)} per day until payday</strong>}.</p>
           : <p>For a payday estimate, use a current payday plan with today’s balance in {wallet.currency}.</p>}

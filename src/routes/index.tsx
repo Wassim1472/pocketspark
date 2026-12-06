@@ -22,6 +22,7 @@ import { type FirstAction } from '@/lib/pocketvault/focus';
 import { Settings } from '@/components/pocketvault/settings';
 import { DailyPulse, WealthMetrics, TemptationTimers, BehavioralTip, IntentRatio } from '@/components/pocketvault/behavior-panels';
 import { ShareModal } from '@/components/pocketvault/share-modal';
+import { ScrollReveal, useScrollReveal } from '@/components/motion/scroll-reveal';
 import { ProModal } from '@/components/pocketvault/pro-modal';
 import { categories, categoryFor, quickCategories, quickLabels } from '@/lib/pocketvault/categories';
 import { allowance, catchUp, dayKey, deleteExpense, editExpense, equipTheme, initialWallet, logExpense, remaining, rollover, spentToday, themes, vaultTotal, vaultLevel, parkTemptation, claimTemptation, completeCheckIn, claimReferral, type SpendingIntent, type Expense } from '@/lib/pocketvault/model';
@@ -111,20 +112,22 @@ function WalletScreen() {
  function checkIn(answer: string) { setWallet(s => completeCheckIn(s, answer)); sound('coin'); setNotice('Daily check-in complete. +25 XP!'); }
  function midnight() { if (wallet.sampleBudget) { setSettings(true); return; } const deposit = Math.max(0, available); setWallet(rollover); sound('coin'); setCelebrate(true); window.setTimeout(() => setCelebrate(false), 2300); setNotice(available >= 0 ? `${money(deposit)} vaulted. +50 XP. A fresh day awaits!` : 'A fresh day, a fresh start. You’ve got this.'); }
  function undo(id: string) { setWallet(s => deleteExpense(s,id)); sound('tap'); setNotice('Expense undone. Balance updated.'); }
- function heading(title: string, subtitle: string) { return <div className="page-heading"><div><h1>{title}</h1><p>{subtitle}</p></div><span className="date-label"><CalendarDays size={14} />{date.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span></div>; }
+ function heading(title: string, subtitle: string) { return <ScrollReveal className="page-heading"><div><h1>{title}</h1><p>{subtitle}</p></div><span className="date-label"><CalendarDays size={14} />{date.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span></ScrollReveal>; }
  function expensesList(expenses: Expense[]) { return expenses.length ? expenses.map(e => { const c = categoryFor(e.category); return <motion.div layout={!reduced} className="expense-row flex-wrap" key={e.id}><span className={`icon-tile tone-${c.tone}`}><c.icon size={17} /></span><div className="expense-copy"><strong>{e.category}</strong>{e.note && <p className="break-words">{e.note}</p>}<p>{e.intent && <>{e.intent === 'need' ? 'Need' : 'Want'} · </>}{e.day === wallet.day ? 'Today' : new Date(`${e.day}T12:00:00`).toLocaleDateString('en-US',{month:'short',day:'numeric'})} · {new Date(e.time).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</p></div><span className="expense-amount">−{e.currency ?? wallet.currency}{e.amount.toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2})}</span>{tab === 'history' && <div className="flex flex-wrap gap-1">
  <Button variant="outline" size="sm" onClick={() => setLogger({ category:e.category, source:e, editing:true })}>Edit</Button>
  <Button variant="outline" size="sm" onClick={() => setLogger({ category:e.category, source:e })}>Repeat</Button>
  </div>}<Button variant="ghost" size="icon" title="Undo expense" aria-label={`Undo ${e.category} expense`} className="text-muted-foreground" onClick={() => undo(e.id)}><Undo2 size={14} /></Button></motion.div>; }) : <div className="empty-state"><WalletIcon /><p>No expenses yet. A fresh start looks good on you.</p></div>; }
  const weekStart = new Date(date); weekStart.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+ const [mainEl, setMainEl] = useState<HTMLElement | null>(null);
+ useScrollReveal(mainEl);
  if (!loaded) return <main className="app-shell py-10" aria-busy="true">Opening your wallet…</main>;
  return <div data-theme={wallet.theme} className="min-h-screen bg-background">
  <div className="app-shell">
  <header className="app-header"><div className="brand"><svg viewBox="0 0 34 40" className="brand-symbol" aria-hidden="true"><path d="M3 4h28v21c0 7-14 12-14 12S3 32 3 25Z" fill="currentColor" opacity=".12" /><path d="M6 5h22v19c0 6-11 10-11 10S6 30 6 24Z" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M12 13h10v10H12Z" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M15 17h4v3h-4Z" fill="currentColor" /></svg><span>Pocket<span>Spark</span></span></div><div className="header-controls"><span className="header-badge text-gold"><Flame size={14} />{wallet.streak}d</span><span className="header-badge level-badge"><Zap size={12} className="text-primary" />Lv. {level}<span className="text-muted-foreground">· {wallet.xp} XP</span></span><Button variant="ghost" size="icon" title={wallet.muted ? 'Turn sound on' : 'Mute sound'} aria-label={wallet.muted ? 'Turn sound on' : 'Mute sound'} onClick={() => setWallet(s => ({...s,muted:!s.muted}))} className="text-muted-foreground">{wallet.muted ? <VolumeX /> : <Volume2 />}</Button><Button variant="ghost" size="icon" aria-label="Open settings" title="Settings" onClick={() => setSettings(true)} className="text-muted-foreground"><SettingsIcon /></Button></div></header>
- <AnimatePresence mode="wait"><motion.main key={tab} initial={reduced ? false : {opacity:0,y:7}} animate={{opacity:1,y:0}} exit={{opacity:0}} transition={{duration:.18}}>
+ <AnimatePresence mode="wait"><motion.main ref={setMainEl} key={tab} initial={reduced ? false : {opacity:0,y:7}} animate={{opacity:1,y:0}} exit={{opacity:0}} transition={{duration:.18}}>
  {wallet.sampleBudget && <p className="plan-sample">Your daily pocket uses a sample budget. <button onClick={() => setSettings(true)}>Set my budget</button></p>}
  {tab === 'today' && <>
- {heading('A little mindful. A lot more you.', 'Small choices today. Bigger possibilities tomorrow.')}
+{heading('A little mindful. A lot more you.', 'Small choices today. Bigger possibilities tomorrow.')}
  <TodayFocus wallet={wallet} selectView={todayView => setWallet(current => ({ ...current, todayView }))}
    open={focus => focus === 'goals' ? setTab('vault') : openFocus(focus)} change={() => setChangingFocus(true)} />
  {loaded && !user && wallet.expenses.length>0 && !dismissBackup && <div className="flex flex-wrap justify-between items-center gap-3 border-y border-border py-3 mb-5"><span className="text-sm text-muted-foreground">Keep your first little wins safe.</span><div className="flex gap-2"><Button variant="outline" size="sm" onClick={()=>setAccount(true)}>Back up my vault</Button><Button variant="ghost" size="sm" onClick={()=>setDismissBackup(true)}>Not now</Button></div></div>}

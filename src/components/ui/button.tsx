@@ -1,3 +1,4 @@
+import { motion, type HTMLMotionProps } from "framer-motion";
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
@@ -42,9 +43,17 @@ export interface ButtonProps
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, ...props }, ref) => {
-    const Comp = asChild ? Slot : "button";
+    const classes = cn(buttonVariants({ variant, size, className }));
+    if (asChild) return <Slot className={classes} ref={ref} {...props} />;
     return (
-      <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} />
+      <motion.button
+        className={classes}
+        ref={ref}
+        whileHover={props.disabled ? {} : { y: -2 }}
+        whileTap={props.disabled ? {} : { scale: 0.96, y: 0 }}
+        transition={{ type: "spring", stiffness: 420, damping: 24, mass: 0.6 }}
+        {...(props as unknown as HTMLMotionProps<"button">)}
+      />
     );
   },
 );

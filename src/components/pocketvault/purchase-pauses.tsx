@@ -22,7 +22,7 @@ export function PurchasePauses({ items, money, start, openVault }: {
             weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
           })}</time></p>
         </div>
-        <span className="expense-amount">{money(item.amount)}</span>
+        <span className="expense-amount">{item.currency ? item.currency + item.amount.toLocaleString(undefined, { minimumFractionDigits: 2 }) : money(item.amount)}</span>
       </div>;
     })}
     {pending.length > 0 && <Button variant="ghost" onClick={openVault}>Review in Vault</Button>}

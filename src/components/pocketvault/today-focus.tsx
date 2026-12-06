@@ -24,7 +24,7 @@ function focusSummary(wallet: Wallet) {
   }
   if (focus === 'pause') {
     const item = wallet.temptations.find(entry => entry.claimedAt === null);
-    return item ? purchaseLabel(item) + ' · ' + amount(currency, item.amount) + ' on pause' : 'No purchases on pause.';
+    return item ? purchaseLabel(item) + ' · ' + amount(item.currency ?? currency, item.amount) + ' on pause' : 'No purchases on pause.';
   }
   if (focus === 'expense') return amount(currency, spentToday(wallet)) + ' logged today';
   const balance = remaining(wallet);

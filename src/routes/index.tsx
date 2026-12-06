@@ -2,6 +2,7 @@ import { PurchasePreview } from '@/components/pocketvault/purchase-preview';
 import { VaultGoals } from '@/components/pocketvault/vault-goals';
 import { PurchasePauses } from '@/components/pocketvault/purchase-pauses';
 import { confirmPayday } from '@/lib/pocketvault/payday';
+import { PaydayForecast } from '@/components/pocketvault/payday-forecast';
 import { PaydayCard, PaydayDialog } from '@/components/pocketvault/payday';
 import { MoneyPlan } from '@/components/pocketvault/money-plan';
 import { AccountDialog } from '@/components/pocketvault/account-dialog';
@@ -43,7 +44,7 @@ function WalletScreen() {
  const {wallet,setWallet,loaded,storageError,status,isPro,reconnect}=useWalletSync(); const {user,signOut}=useAccount(); const [account,setAccount]=useState(false); const [dismissBackup,setDismissBackup]=useState(false); const [tab, setTab] = useState<Tab>('today');
  const [previewPrice, setPreviewPrice] = useState('');
  const [logger, setLogger] = useState<{ category: string | null; initialAmount?: number; pauseOnly?: boolean; source?: Expense; editing?: boolean } | null>(null); const [settings, setSettings] = useState(false); const [onboarding, setOnboarding] = useState(false);
- const [planOpen, setPlanOpen] = useState<false | true | 'goals'>(false);
+ const [planOpen, setPlanOpen] = useState<boolean | 'goals' | 'income'>(false);
  const [paydayOpen, setPaydayOpen] = useState(false);
  const [changingFocus, setChangingFocus] = useState(false);
  function openFocus(action: FirstAction) {
@@ -125,6 +126,7 @@ function WalletScreen() {
    if (!plan?.tracking || plan !== wallet.payday) return current;
    return { ...current, payday: { ...plan, tracking: { ...plan.tracking, refunds } } };
  })} plan={wallet.payday} today={dayKey()} edit={() => setPaydayOpen(true)} />
+ <PaydayForecast wallet={wallet} today={dayKey()} edit={() => setPaydayOpen(true)} planner={() => setPlanOpen('income')} />
  <PurchasePauses items={wallet.temptations} money={money} start={() => setLogger({ category: null, pauseOnly: true })} openVault={() => setTab('vault')} />
  <section className="plan-launch"><div><h2>Your money plan</h2><p>Income, bills, goals and debt in one place.</p></div><Button variant="outline" onClick={() => setPlanOpen(true)}>Open money plan<ArrowRight size={15} /></Button></section>
  {loaded && <DailyPulse wallet={wallet} answer={checkIn} />}
@@ -159,7 +161,7 @@ function WalletScreen() {
  </motion.main></AnimatePresence></div>
  <nav className="bottom-dock" aria-label="Main navigation">{([{id:'today',label:'Today',icon:LayoutDashboard},{id:'vault',label:'Vault',icon:LockKeyhole},{id:'streaks',label:'Streaks & skins',icon:Flame},{id:'history',label:'History',icon:History}] as const).map(item => <Button key={item.id} variant="dock" className="dock-button" data-active={tab === item.id} aria-current={tab === item.id ? 'page' : undefined} onClick={() => { setTab(item.id); window.scrollTo({top:0,behavior: reduced ? 'instant' : 'smooth'}); }}><item.icon />{item.label}</Button>)}</nav>
  {paydayOpen && <PaydayDialog wallet={wallet} plan={wallet.payday} today={dayKey()} currency={wallet.currency} close={() => setPaydayOpen(false)} save={payday => { setWallet(current => ({ ...current, payday: confirmPayday(payday, current) })); setPaydayOpen(false); }} />}
- {planOpen && <MoneyPlan initialSection={planOpen === 'goals' ? 'goals' : null} storage={user ? "account" : "guest"} wallet={wallet} setWallet={setWallet} close={() => setPlanOpen(false)} />}
+ {planOpen && <MoneyPlan initialSection={typeof planOpen === 'string' ? planOpen : null} storage={user ? "account" : "guest"} wallet={wallet} setWallet={setWallet} close={() => setPlanOpen(false)} />}
  {logger && <ExpenseLogger {...logger} pauseOnly={logger.pauseOnly ?? false} wallet={wallet} initialCategory={logger.category} close={() => setLogger(null)} money={money} save={saveExpense} park={park} custom={name => setWallet(s => ({...s,customCategories:[...s.customCategories,name]}))} />}
  {account && <AccountDialog close={()=>setAccount(false)} />}
  {share && <ShareModal wallet={wallet} rank={rank ?? 'Penny Saver'} money={money} close={() => setShare(false)} notify={setNotice} />}

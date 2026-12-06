@@ -41,7 +41,8 @@ function PocketVault() {
 }
 function WalletScreen() {
  const {wallet,setWallet,loaded,storageError,status,isPro,reconnect}=useWalletSync(); const {user,signOut}=useAccount(); const [account,setAccount]=useState(false); const [dismissBackup,setDismissBackup]=useState(false); const [tab, setTab] = useState<Tab>('today');
- const [logger, setLogger] = useState<{ category: string | null; pauseOnly?: boolean; source?: Expense; editing?: boolean } | null>(null); const [settings, setSettings] = useState(false); const [onboarding, setOnboarding] = useState(false);
+ const [previewPrice, setPreviewPrice] = useState('');
+ const [logger, setLogger] = useState<{ category: string | null; initialAmount?: number; pauseOnly?: boolean; source?: Expense; editing?: boolean } | null>(null); const [settings, setSettings] = useState(false); const [onboarding, setOnboarding] = useState(false);
  const [planOpen, setPlanOpen] = useState<false | true | 'goals'>(false);
  const [paydayOpen, setPaydayOpen] = useState(false);
  const [changingFocus, setChangingFocus] = useState(false);
@@ -86,10 +87,14 @@ function WalletScreen() {
      currency: original?.currency ?? wallet.currency, time: original?.time ?? new Date().toISOString() };
    sound(day === wallet.day && amount > available ? 'thud' : 'tap');
    setWallet(current => original ? editExpense(current, expense) : logExpense(current, expense));
-   setLogger(null);
+   finishLogging();
    setNotice(original ? 'Expense updated.' : 'Expense logged.');
  }
- function park(category: string, amount: number, itemName?: string) { setWallet(s => parkTemptation(s, { ...(itemName ? { itemName } : {}), id: crypto.randomUUID(), category, amount, createdAt: new Date().toISOString(), claimedAt: null })); setLogger(null); setNotice(`${money(amount)} on ice for 48 hours. Today’s pocket is unchanged.`); }
+ function finishLogging() {
+   if (logger?.initialAmount !== undefined) setPreviewPrice('');
+   setLogger(null);
+ }
+ function park(category: string, amount: number, itemName?: string) { setWallet(s => parkTemptation(s, { ...(itemName ? { itemName } : {}), id: crypto.randomUUID(), category, amount, createdAt: new Date().toISOString(), claimedAt: null })); finishLogging(); setNotice(`${money(amount)} on ice for 48 hours. Today’s pocket is unchanged.`); }
  function claim(id: string, resisted: boolean) { setWallet(s => claimTemptation(s, id, new Date().toISOString(), resisted)); sound('coin'); setNotice('Impulse resisted. Savings recorded. +100 XP!'); }
  function checkIn(answer: string) { setWallet(s => completeCheckIn(s, answer)); sound('coin'); setNotice('Daily check-in complete. +25 XP!'); }
  function midnight() { if (wallet.sampleBudget) { setSettings(true); return; } const deposit = Math.max(0, available); setWallet(rollover); sound('coin'); setCelebrate(true); window.setTimeout(() => setCelebrate(false), 2300); setNotice(available >= 0 ? `${money(deposit)} vaulted. +50 XP. A fresh day awaits!` : 'A fresh day, a fresh start. You’ve got this.'); }
@@ -111,7 +116,9 @@ function WalletScreen() {
  <TodayFocus wallet={wallet} selectView={todayView => setWallet(current => ({ ...current, todayView }))}
    open={focus => focus === 'goals' ? setTab('vault') : openFocus(focus)} change={() => setChangingFocus(true)} />
  {loaded && !user && wallet.expenses.length>0 && !dismissBackup && <div className="flex flex-wrap justify-between items-center gap-3 border-y border-border py-3 mb-5"><span className="text-sm text-muted-foreground">Keep your first little wins safe.</span><div className="flex gap-2"><Button variant="outline" size="sm" onClick={()=>setAccount(true)}>Back up my vault</Button><Button variant="ghost" size="sm" onClick={()=>setDismissBackup(true)}>Not now</Button></div></div>}
- {loaded && <PurchasePreview wallet={wallet} money={money} />}
+ {loaded && <PurchasePreview wallet={wallet} money={money} price={previewPrice} setPrice={setPreviewPrice}
+   openPurchase={(initialAmount, pauseOnly) => setLogger({ category: null, initialAmount, pauseOnly })}
+   openPayday={() => setPaydayOpen(true)} />}
  {wallet.todayView !== 'small' && <>
  <PaydayCard wallet={wallet} saveRefunds={refunds => setWallet(current => {
    const plan = current.payday;

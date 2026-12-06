@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Search, Plus, ArrowLeft, Delete, AlertTriangle, Check, CircleEllipsis, Snowflake, Clock, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/compone
 import { categories, categoryFor } from '@/lib/pocketvault/categories';
 import { remaining, defaultIntent, lifeMinutes, futureValue, type SpendingIntent, type Expense, type Wallet } from '@/lib/pocketvault/model';
 export function ExpenseLogger({ wallet, initialAmount, pauseOnly = false, source, editing = false, initialCategory, close, save, money, custom, park }: { initialAmount?: number; source?: Expense; editing?: boolean; pauseOnly?: boolean; wallet: Wallet; initialCategory: string | null; close: () => void; save: (category: string, amount: number, intent: SpendingIntent, day: string, note: string) => void; park: (category: string, amount: number, itemName?: string) => void; money: (n: number) => string; custom: (name: string) => void }) {
+ const titleRef = useRef<HTMLHeadingElement>(null);
  const unit = editing ? source?.currency ?? wallet.currency : wallet.currency;
  const repeatInNewCurrency = source && !editing && source.currency && source.currency !== wallet.currency;
  const [day, setDay] = useState(editing && source ? source.day : wallet.day);
@@ -20,9 +21,14 @@ export function ExpenseLogger({ wallet, initialAmount, pauseOnly = false, source
  const filtered = all.filter(c => `${c.name} ${c.group}`.toLowerCase().includes(search.toLowerCase()));
  function key(k: string) { setWarning(false); if(k === 'back') setAmount(a => a.slice(0, -1)); else setAmount(a => { if(k === '.' && a.includes('.')) return a; if(a.length > 9 || (a.includes('.') && (a.split('.')[1]?.length ?? 0) >= 2)) return a; return a === '0' && k !== '.' ? k : a + k; }); }
  function submit() { if (!category || !validDay || !Number.isFinite(Number(amount)) || Number(amount) <= 0) return; if (day === wallet.day && Number(amount) > remaining(wallet) + (editing && source?.day === day ? source.amount : 0) && !warning) { setWarning(true); setWaiting(true); window.setTimeout(() => setWaiting(false), 2000); return; } save(category, Number(amount), intent, day, note.trim()); }
- return <Dialog open onOpenChange={open => { if(!open) close(); }}><DialogContent className="modal-content logger-modal">
- <DialogTitle>{pauseOnly ? 'Pause a purchase' : editing ? 'Edit expense' : source ? 'Repeat expense' : category ? 'Log an expense' : 'Find your category'}</DialogTitle><DialogDescription>{pauseOnly ? 'Choose the category and price of something you want to think over for 48 hours.' : category ? 'Little purchases count. You’ve got this.' : 'Whatever the day brings, there’s a place for it.'}</DialogDescription>
- {!category ? <><div className="search-wrap"><Search /><input className="form-input" placeholder="Search coffee, fuel, groceries…" aria-label="Search categories" value={search} onChange={e => setSearch(e.target.value)} autoFocus /></div><div className="category-list">{[...new Set(filtered.map(c => c.group))].map(group => <div className="category-group" key={group}><h3>{group}</h3>{filtered.filter(c => c.group === group).map(c => <Button key={c.name} variant="ghost" className="category-choice" onClick={() => selectCategory(c.name)}><span className={`icon-tile tone-${c.tone}`}><c.icon /></span>{c.name}</Button>)}</div>)}{search.trim() && !all.some(c => c.name.toLowerCase() === search.trim().toLowerCase()) && <Button variant="outline" className="w-full mt-4" onClick={() => { const name = search.trim().slice(0, 50); custom(name); selectCategory(name); }}><Plus />Create “{search.trim().slice(0, 30)}”</Button>}</div><Button variant="ghost" onClick={() => setSearch('Custom Category')}><CircleEllipsis />Custom category</Button></> : <>
+ return <Dialog open onOpenChange={open => { if(!open) close(); }}><DialogContent viewportSheet className="modal-content logger-modal" onOpenAutoFocus={event => {
+   if (window.matchMedia?.('(max-width: 760px)').matches) {
+     event.preventDefault();
+     titleRef.current?.focus({ preventScroll: true });
+   }
+ }}>
+ <DialogTitle ref={titleRef} tabIndex={-1}>{pauseOnly ? 'Pause a purchase' : editing ? 'Edit expense' : source ? 'Repeat expense' : category ? 'Log an expense' : 'Find your category'}</DialogTitle><DialogDescription>{pauseOnly ? 'Choose the category and price of something you want to think over for 48 hours.' : category ? 'Little purchases count. You’ve got this.' : 'Whatever the day brings, there’s a place for it.'}</DialogDescription>
+ {!category ? <><div className="search-wrap"><Search /><input className="form-input" placeholder="Search coffee, fuel, groceries…" aria-label="Search categories" value={search} onChange={e => setSearch(e.target.value)} /></div><div className="category-list">{[...new Set(filtered.map(c => c.group))].map(group => <div className="category-group" key={group}><h3>{group}</h3>{filtered.filter(c => c.group === group).map(c => <Button key={c.name} variant="ghost" className="category-choice" onClick={() => selectCategory(c.name)}><span className={`icon-tile tone-${c.tone}`}><c.icon /></span>{c.name}</Button>)}</div>)}{search.trim() && !all.some(c => c.name.toLowerCase() === search.trim().toLowerCase()) && <Button variant="outline" className="w-full mt-4" onClick={() => { const name = search.trim().slice(0, 50); custom(name); selectCategory(name); }}><Plus />Create “{search.trim().slice(0, 30)}”</Button>}</div><Button variant="ghost" onClick={() => setSearch('Custom Category')}><CircleEllipsis />Custom category</Button></> : <>
  <Button variant="ghost" className="justify-start text-primary" onClick={() => { setCategory(null); setWarning(false); }}><ArrowLeft />{category}</Button>
  {pauseOnly && <label className="form-label">Purchase name (optional)
    <input className="form-input" value={itemName} maxLength={80} placeholder="e.g. Headphones" onChange={e => setItemName(e.target.value)} />

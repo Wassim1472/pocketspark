@@ -1,3 +1,4 @@
+import { PurchasePreview } from '@/components/pocketvault/purchase-preview';
 import { VaultGoals } from '@/components/pocketvault/vault-goals';
 import { PurchasePauses } from '@/components/pocketvault/purchase-pauses';
 import { PaydayCard, PaydayDialog } from '@/components/pocketvault/payday';
@@ -109,6 +110,7 @@ function WalletScreen() {
  <TodayFocus wallet={wallet} selectView={todayView => setWallet(current => ({ ...current, todayView }))}
    open={focus => focus === 'goals' ? setTab('vault') : openFocus(focus)} change={() => setChangingFocus(true)} />
  {loaded && !user && wallet.expenses.length>0 && !dismissBackup && <div className="flex flex-wrap justify-between items-center gap-3 border-y border-border py-3 mb-5"><span className="text-sm text-muted-foreground">Keep your first little wins safe.</span><div className="flex gap-2"><Button variant="outline" size="sm" onClick={()=>setAccount(true)}>Back up my vault</Button><Button variant="ghost" size="sm" onClick={()=>setDismissBackup(true)}>Not now</Button></div></div>}
+ {loaded && <PurchasePreview wallet={wallet} money={money} />}
  {wallet.todayView !== 'small' && <>
  <PaydayCard plan={wallet.payday} today={dayKey()} edit={() => setPaydayOpen(true)} />
  <PurchasePauses items={wallet.temptations} money={money} start={() => setLogger({ category: null, pauseOnly: true })} openVault={() => setTab('vault')} />

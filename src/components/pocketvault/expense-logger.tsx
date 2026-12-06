@@ -5,14 +5,14 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { categories, categoryFor } from '@/lib/pocketvault/categories';
 import { remaining, defaultIntent, lifeMinutes, futureValue, type SpendingIntent, type Expense, type Wallet } from '@/lib/pocketvault/model';
-export function ExpenseLogger({ wallet, pauseOnly = false, source, editing = false, initialCategory, close, save, money, custom, park }: { source?: Expense; editing?: boolean; pauseOnly?: boolean; wallet: Wallet; initialCategory: string | null; close: () => void; save: (category: string, amount: number, intent: SpendingIntent, day: string, note: string) => void; park: (category: string, amount: number, itemName?: string) => void; money: (n: number) => string; custom: (name: string) => void }) {
+export function ExpenseLogger({ wallet, initialAmount, pauseOnly = false, source, editing = false, initialCategory, close, save, money, custom, park }: { initialAmount?: number; source?: Expense; editing?: boolean; pauseOnly?: boolean; wallet: Wallet; initialCategory: string | null; close: () => void; save: (category: string, amount: number, intent: SpendingIntent, day: string, note: string) => void; park: (category: string, amount: number, itemName?: string) => void; money: (n: number) => string; custom: (name: string) => void }) {
  const unit = editing ? source?.currency ?? wallet.currency : wallet.currency;
  const repeatInNewCurrency = source && !editing && source.currency && source.currency !== wallet.currency;
  const [day, setDay] = useState(editing && source ? source.day : wallet.day);
  const [note, setNote] = useState(source?.note ?? '');
  const validDay = /^\d{4}-\d{2}-\d{2}$/.test(day) && day <= wallet.day;
  const [itemName, setItemName] = useState('');
- const [category, setCategory] = useState(initialCategory); const [search, setSearch] = useState(''); const [amount, setAmount] = useState(source && !repeatInNewCurrency ? String(source.amount) : ''); const [warning, setWarning] = useState(false); const [waiting, setWaiting] = useState(false); const reduced = useReducedMotion();
+ const [category, setCategory] = useState(initialCategory); const [search, setSearch] = useState(''); const [amount, setAmount] = useState(source && !repeatInNewCurrency ? String(source.amount) : initialAmount?.toString() ?? ''); const [warning, setWarning] = useState(false); const [waiting, setWaiting] = useState(false); const reduced = useReducedMotion();
  const [intent, setIntent] = useState<SpendingIntent>(source?.intent ?? defaultIntent(initialCategory ?? ''));
  function selectCategory(name: string) { setCategory(name); setIntent(defaultIntent(name)); }
  const minutes = lifeMinutes(wallet, Number(amount));
@@ -32,7 +32,7 @@ export function ExpenseLogger({ wallet, pauseOnly = false, source, editing = fal
    <label className="form-label">Note (optional)<input className="form-input" value={note} maxLength={160} onChange={e => setNote(e.target.value)} placeholder="e.g. Bus to work" /></label>
  </div>}
  {repeatInNewCurrency && <p>Enter the amount in {unit} for this new expense.</p>}
- {source && <Button variant="ghost" onClick={() => { setAmount(''); setWarning(false); }}>Clear amount</Button>}
+ {(source || initialAmount !== undefined) && <Button variant="ghost" onClick={() => { setAmount(''); setWarning(false); }}>Clear amount</Button>}
  <div className="amount-display">{unit}{amount || '0'}<span className="text-muted-foreground">{amount.includes('.') ? '' : '.00'}</span></div>
  {!pauseOnly && <div className="intent-switch" role="group" aria-label="Need or want">{(['need', 'want'] as const).map(value => <Button key={value} variant="ghost" aria-pressed={intent === value} onClick={() => setIntent(value)}>{value === 'need' ? 'Need' : 'Want'}</Button>)}</div>}
  <div className="micro-tickers"><span><Clock size={12} />{minutes === null ? 'Life-time: add income & hours' : `Costs ${minutes.toLocaleString(undefined, { maximumFractionDigits: 1 })} mins of your life`}</span><span><TrendingUp size={12} />{money(futureValue(Number(amount)))} in 10 yrs at 8%</span></div>

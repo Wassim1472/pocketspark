@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { Button } from '@/components/ui/button';
 import { dayKey, type Wallet } from '@/lib/pocketvault/model';
 import { previewPurchase } from '@/lib/pocketvault/purchase-preview';
 
-export function PurchasePreview({ wallet, money }: { wallet: Wallet; money: (value: number) => string }) {
-  const [price, setPrice] = useState('');
+export function PurchasePreview({ wallet, money, price, setPrice, openPurchase, openPayday }: {
+  wallet: Wallet; money: (value: number) => string; price: string; setPrice: (price: string) => void;
+  openPurchase: (amount: number, pauseOnly: boolean) => void; openPayday: () => void;
+}) {
   const result = previewPurchase(wallet, price, dayKey());
   return <details className="mb-5 rounded-lg border border-border bg-card p-4"
     onToggle={event => { if (!event.currentTarget.open) setPrice(''); }}>
@@ -24,5 +26,12 @@ export function PurchasePreview({ wallet, money }: { wallet: Wallet; money: (val
           : <p>For a payday estimate, use a current payday plan with today’s balance in {wallet.currency}.</p>}
       </>}
     </div>
+    {result && <div className="mt-3 flex flex-wrap gap-2">
+      <Button onClick={() => openPurchase(Number(price), false)}>Log this purchase</Button>
+      <Button variant="outline" onClick={() => openPurchase(Number(price), true)}>Pause for 48 hours</Button>
+      {!result.payday && <Button variant="ghost" onClick={openPayday}>
+        {wallet.payday ? 'Update payday plan' : 'Set up payday plan'}
+      </Button>}
+    </div>}
   </details>;
 }

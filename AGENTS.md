@@ -38,3 +38,4 @@ use the editor.
 - Keep optional account sessions in one root provider, and authenticate every server function independently; route gating alone cannot protect RPC data.
 - Sync wallet snapshots and normalized rows atomically with revision checks; isolate account caches from guest wallets to prevent cross-account data exposure.
 - Store privileged roles separately and grant Founder access only after verified email ownership; trial and Pro changes are server-authorized.
+- Keep glass surfaces token-based and depth motion in a presentation-only hook using individual CSS rotation, so reveal transforms and wallet behavior remain unchanged.

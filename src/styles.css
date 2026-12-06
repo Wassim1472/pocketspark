@@ -322,11 +322,54 @@
  .plan-summary > div { padding: 10px; }
 }
 
-/* Spring-like lift for interactive cards */
+/* Token-based optical surfaces retain every existing dimension and border width. */
+:root, .dark {
+  --glass-surface: color-mix(in oklch, var(--card) 78%, transparent);
+  --glass-highlight: color-mix(in oklch, var(--foreground) 5%, transparent);
+  --glass-edge: color-mix(in oklch, var(--foreground) 22%, var(--border));
+  --glass-edge-low: color-mix(in oklch, var(--border) 65%, transparent);
+  --glass-border: linear-gradient(135deg, var(--glass-edge), var(--glass-edge-low) 45%, color-mix(in oklch, var(--primary) 24%, var(--border)) 80%, var(--glass-edge-low));
+  --glass-shadow: 0 12px 32px -16px var(--overlay), inset 0 1px 0 var(--glass-highlight);
+  --ambient-primary: color-mix(in oklch, var(--primary) 8%, transparent);
+  --ambient-gold: color-mix(in oklch, var(--gold) 5%, transparent);
+  --ambient-cool: color-mix(in oklch, var(--cool) 6%, transparent);
+  --ambient-field: radial-gradient(ellipse at 12% 18%, var(--ambient-primary), transparent 65%), radial-gradient(ellipse at 95% 45%, var(--ambient-cool), transparent 70%), radial-gradient(ellipse at 40% 100%, var(--ambient-gold), transparent 65%);
+}
+[data-theme].min-h-screen {
+  position: relative;
+  isolation: isolate;
+}
+[data-theme].min-h-screen::before {
+  content: '';
+  position: fixed;
+  inset: -100px 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--ambient-field);
+  transform: translate3d(0, calc(-1 * var(--ambient-depth, 0px)), 0);
+}
+:is(.balance-panel, .vault-preview, .streak-preview, .summary-item, .theme-item, .temptation-item, .daily-pulse, .plan-launch, .modal-content, .share-card, .pro-value, .plan-record, .plan-summary > div, main > details.border) {
+  background: linear-gradient(155deg, var(--glass-highlight), transparent 60%) padding-box,
+    linear-gradient(var(--glass-surface), var(--glass-surface)) padding-box,
+    var(--glass-border) border-box;
+  border-color: transparent;
+  backdrop-filter: blur(20px) saturate(115%);
+  box-shadow: var(--glass-shadow);
+}
+.daily-pulse { border-left-color: var(--gold); }
+.plan-launch { border-left-color: var(--primary); }
+.theme-item[data-equipped='true'] { border-color: var(--primary); }
+
+/* Individual rotate keeps perspective tilt separate from Framer's reveal transform. */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .summary-item, .theme-item, .vault-preview, .streak-preview, .temptation-item, .category-choice {
-    transition: translate 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
+  .today-grid, .right-stack, .summary-grid, .theme-grid, main, .activity-section { perspective: 1200px; }
+  .balance-panel, .summary-item, .theme-item, .vault-preview, .streak-preview, .temptation-item, .daily-pulse, .plan-launch, main > details.border {
+    rotate: var(--glass-rotation, 1 0 0 0deg);
+    transition: rotate 0.3s ease-out, translate 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
   }
   .summary-item:hover, .theme-item:hover, .vault-preview:hover, .streak-preview:hover, .temptation-item:hover { translate: 0 -3px; }
   .theme-item:active, .summary-item:active { translate: 0 0; scale: 0.985; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-theme].min-h-screen::before { transform: none; }
 }

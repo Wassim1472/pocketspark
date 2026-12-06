@@ -23,6 +23,7 @@ import { Settings } from '@/components/pocketvault/settings';
 import { DailyPulse, WealthMetrics, TemptationTimers, BehavioralTip, IntentRatio } from '@/components/pocketvault/behavior-panels';
 import { ShareModal } from '@/components/pocketvault/share-modal';
 import { ScrollReveal, useScrollReveal } from '@/components/motion/scroll-reveal';
+import { useGlassDepth } from '@/components/motion/glass-depth';
 import { ProModal } from '@/components/pocketvault/pro-modal';
 import { categories, categoryFor, quickCategories, quickLabels } from '@/lib/pocketvault/categories';
 import { allowance, catchUp, dayKey, deleteExpense, editExpense, equipTheme, initialWallet, logExpense, remaining, rollover, spentToday, themes, vaultTotal, vaultLevel, parkTemptation, claimTemptation, completeCheckIn, claimReferral, type SpendingIntent, type Expense } from '@/lib/pocketvault/model';
@@ -120,6 +121,7 @@ function WalletScreen() {
  const weekStart = new Date(date); weekStart.setDate(date.getDate() - ((date.getDay() + 6) % 7));
  const [mainEl, setMainEl] = useState<HTMLElement | null>(null);
  useScrollReveal(mainEl);
+ useGlassDepth(mainEl);
  if (!loaded) return <main className="app-shell py-10" aria-busy="true">Opening your wallet…</main>;
  return <div data-theme={wallet.theme} className="min-h-screen bg-background">
  <div className="app-shell">

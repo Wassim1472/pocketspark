@@ -1,4 +1,5 @@
 # PocketSpark upgrade
+- [ ] Apply glass card surfaces and desktop tilt; verify scroll depth, reduced motion, and unchanged controls.
 - [x] Optional income, work hours, fixed costs and derived daily allowance
 - [x] Need/want logger, live life-time and compound-value ticker
 - [x] 48-hour temptation timers and one-time savings / XP claims

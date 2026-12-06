@@ -27,9 +27,9 @@ describe('PocketVault rules', () => {
   const impulse = { id: 'ice', category: 'Coffee & Cafe', amount: 20, createdAt: '2026-11-29T10:00:00Z', claimedAt: null };
   it('parks an impulse without deducting the daily budget or adding cash', () => { const s = parkTemptation(wallet(), impulse); expect(remaining(s)).toBe(50); expect(vaultTotal(s)).toBe(0); expect(s.temptations).toHaveLength(1); });
   it('prevents timed claims before 48 hours', () => { const s = parkTemptation(wallet(), impulse); expect(claimTemptation(s, 'ice', '2026-12-01T09:59:59Z').xp).toBe(0); });
-  it('allows timed claims exactly at 48 hours', () => expect(vaultTotal(claimTemptation(parkTemptation(wallet(), impulse), 'ice', '2026-12-01T10:00:00Z'))).toBe(20));
-  it('awards double XP and coins for a resisted impulse', () => { const s = claimTemptation(parkTemptation(wallet(), impulse), 'ice', '2026-11-29T10:01:00Z', true); expect(s.xp).toBe(100); expect(s.coins).toBe(100); expect(vaultTotal(s)).toBe(20); expect(remaining(s)).toBe(50); });
-  it('cannot claim a resisted impulse twice', () => { const s = claimTemptation(parkTemptation(wallet(), impulse), 'ice', '2026-11-29T10:01:00Z', true); expect(claimTemptation(s, 'ice', '2026-12-01T10:00:00Z').xp).toBe(100); expect(vaultTotal(s)).toBe(20); });
+  it('allows timed claims exactly at 48 hours', () => expect(vaultTotal(claimTemptation(parkTemptation(wallet(), impulse), 'ice', '2026-12-01T10:00:00Z'))).toBe(0));
+  it('awards double XP and coins for a resisted impulse', () => { const s = claimTemptation(parkTemptation(wallet(), impulse), 'ice', '2026-11-29T10:01:00Z', true); expect(s.xp).toBe(100); expect(s.coins).toBe(100); expect(vaultTotal(s)).toBe(0); expect(remaining(s)).toBe(50); });
+  it('cannot claim a resisted impulse twice', () => { const s = claimTemptation(parkTemptation(wallet(), impulse), 'ice', '2026-11-29T10:01:00Z', true); expect(claimTemptation(s, 'ice', '2026-12-01T10:00:00Z').xp).toBe(100); expect(vaultTotal(s)).toBe(0); });
   it('awards 25 XP for the daily check-in', () => expect(completeCheckIn(wallet(), 'Challenge accepted').xp).toBe(25));
   it('awards the check-in only once each day', () => { const s = completeCheckIn(wallet(), 'Challenge accepted'); expect(completeCheckIn(s, 'Mindful spending').xp).toBe(25); expect(completeCheckIn(rollover(s), 'Challenge accepted').xp).toBe(100); });
   it.each([[49, 'starter'], [50, 'bronze'], [250, 'titanium'], [1000, 'gold'], [5000, 'sovereign']])('upgrades the vault at %s saved', (amount, stage) => expect(vaultLevel(Number(amount)).id).toBe(stage));

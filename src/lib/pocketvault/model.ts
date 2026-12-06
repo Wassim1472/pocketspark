@@ -1,10 +1,10 @@
 import { readFocus, type FirstAction } from './focus';
 import { readPayday, type PaydayPlan } from './payday';
-import { readPlan, topicOrder, type PlanEntry, type Topic } from "./planner";
+import { contributeToGoal, readPlan, topicOrder, type PlanEntry, type Topic } from "./planner";
 export type SpendingIntent = 'need' | 'want';
 export type Expense = { note?: string; id: string; category: string; amount: number; time: string; day: string; currency?: string; intent?: SpendingIntent };
 export type FinancialProfile = { monthlyIncome: number | null; workHours: number | null; fixedCosts: number | null };
-export type Temptation = { itemName?: string; id: string; category: string; amount: number; createdAt: string; claimedAt: string | null };
+export type Temptation = { currency?: string; setAside?: number; goalId?: string; itemName?: string; id: string; category: string; amount: number; createdAt: string; claimedAt: string | null };
 export type CheckIn = { day: string; answer: string };
 export type Deposit = { id: string; day: string; amount: number; spent: number; allowance: number };
 export type Wallet = {
@@ -26,7 +26,7 @@ export const lifeMinutes = (s: Wallet, amount: number) => { const wage = hourlyW
 export const futureValue = (amount: number) => round(amount * Math.pow(1.08, 10));
 export const spentToday = (s: Wallet) => round(s.expenses.filter(e => e.day === s.day).reduce((n, e) => n + e.amount, 0));
 export const remaining = (s: Wallet) => round(allowance(s) - spentToday(s));
-export const vaultTotal = (s: Wallet) => round(s.deposits.reduce((n, d) => n + d.amount, 0) + s.temptations.filter(t => t.claimedAt !== null).reduce((n, t) => n + t.amount, 0));
+export const vaultTotal = (s: Wallet) => round(s.deposits.reduce((n, d) => n + d.amount, 0) + s.temptations.filter(t => t.claimedAt !== null && (t.currency ?? s.currency) === s.currency).reduce((n, t) => n + (t.setAside ?? 0), 0));
 export const freedomDays = (s: Wallet) => s.profile.fixedCosts !== null && s.profile.fixedCosts > 0 ? vaultTotal(s) / (s.profile.fixedCosts / 30) : null;
 export function freedomRunway(s: Wallet): { days: number | null; estimated: boolean } {
   const actual = freedomDays(s);
@@ -60,13 +60,25 @@ export function purchaseLabel(item: Temptation) {
 }
 export function parkTemptation(s: Wallet, item: Temptation): Wallet {
   if (!Number.isFinite(item.amount) || item.amount <= 0 || !Number.isFinite(Date.parse(item.createdAt)) || item.claimedAt !== null || s.temptations.some(t => t.id === item.id)) return s;
-  return { ...s, temptations: [item, ...s.temptations] };
+  return { ...s, temptations: [{ ...item, currency: s.currency }, ...s.temptations] };
 }
-export function claimTemptation(s: Wallet, id: string, now: string, resisted = false): Wallet {
+export function claimTemptation(s: Wallet, id: string, now: string, resisted = false, amount = '0', goalId = ''): Wallet {
   const item = s.temptations.find(t => t.id === id);
   const time = Date.parse(now);
   if (!item || item.claimedAt !== null || !Number.isFinite(time) || time < Date.parse(item.createdAt) || (!resisted && time - Date.parse(item.createdAt) < coolOffMs)) return s;
-  return { ...s, temptations: s.temptations.map(t => t.id === id ? { ...t, claimedAt: now } : t), xp: s.xp + 100, coins: s.coins + 100 };
+  const currency = item.currency ?? s.currency;
+  const setAside = Number(amount);
+  if (!/^\d+(?:\.\d{1,2})?$/.test(amount) || !Number.isFinite(setAside) || setAside > item.amount) return s;
+  let plan = s.plan;
+  if (setAside > 0) {
+    const goal = plan.find(entry => entry.id === goalId && entry.currency === currency);
+    if (!goal) return s;
+    const updated = contributeToGoal(goal, amount, time);
+    if (updated === goal) return s;
+    plan = plan.map(entry => entry.id === goalId ? updated : entry);
+  }
+  return { ...s, plan, temptations: s.temptations.map(t => t.id === id
+    ? { ...t, currency, claimedAt: now, setAside, ...(setAside > 0 ? { goalId } : {}) } : t), xp: s.xp + 100, coins: s.coins + 100 };
 }
 export function completeCheckIn(s: Wallet, answer: string): Wallet {
   if (!answer.trim() || s.checkIns.some(c => c.day === s.day)) return s;
@@ -132,7 +144,12 @@ export function readWallet(raw: string | null): Wallet {
     const base = initialWallet();
     const numberOrNull = (value: unknown, positive = false) => typeof value === 'number' && Number.isFinite(value) && (positive ? value > 0 : value >= 0) ? value : null;
     const profile = { monthlyIncome: numberOrNull(s.profile?.monthlyIncome, true), workHours: numberOrNull(s.profile?.workHours, true), fixedCosts: numberOrNull(s.profile?.fixedCosts) };
-    const temptations = Array.isArray(s.temptations) ? s.temptations.filter(t => typeof t.id === 'string' && typeof t.category === 'string' && Number.isFinite(t.amount) && t.amount > 0 && Number.isFinite(Date.parse(t.createdAt)) && (t.claimedAt === null || Number.isFinite(Date.parse(t.claimedAt)))) : [];
+    const temptations = Array.isArray(s.temptations) ? s.temptations.filter(t => typeof t.id === 'string' && typeof t.category === 'string' && Number.isFinite(t.amount) && t.amount > 0 && Number.isFinite(Date.parse(t.createdAt)) && (t.claimedAt === null || Number.isFinite(Date.parse(t.claimedAt))))
+      .map(t => {
+        const item = { ...t, currency: t.currency || s.currency };
+        if (typeof item.setAside !== "number" || !Number.isFinite(item.setAside) || item.setAside < 0 || item.setAside > item.amount) delete item.setAside;
+        return item;
+      }) : [];
     const checkIns = Array.isArray(s.checkIns) ? s.checkIns.filter(c => typeof c.day === 'string' && typeof c.answer === 'string') : [];
     const trialStartDate = typeof s.trialStartDate === 'string' && Number.isFinite(Date.parse(s.trialStartDate)) ? s.trialStartDate : base.trialStartDate;
     return catchUp({ ...base, ...s, todayView: s.todayView === 'small' || s.todayView === 'full' ? s.todayView : null, focus: readFocus(s.focus), payday: readPayday(s.payday), plan: readPlan(s.plan), planNext: s.planNext === null || topicOrder.includes(s.planNext) ? s.planNext : "income", sampleBudget: s.sampleBudget === true, profile, temptations, checkIns, trialStartDate, referralClaimed: s.referralClaimed === true }, dayKey());

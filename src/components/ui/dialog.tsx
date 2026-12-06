@@ -31,10 +31,27 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => (
-  <DialogPortal>
-    <DialogOverlay />
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { viewportSheet?: boolean }
+>(({ className, children, viewportSheet, ...props }, ref) => {
+  const frame = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const viewport = window.visualViewport;
+    const element = frame.current;
+    if (!element || !viewport) return;
+    function resize() {
+      if (!viewport || !element) return;
+      element.style.setProperty('--sheet-height', viewport.height + 'px');
+      element.style.setProperty('--sheet-top', viewport.offsetTop + 'px');
+    }
+    resize();
+    viewport.addEventListener('resize', resize);
+    viewport.addEventListener('scroll', resize);
+    return () => {
+      viewport.removeEventListener('resize', resize);
+      viewport.removeEventListener('scroll', resize);
+    };
+  }, [viewportSheet]);
+  const content = (
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
@@ -49,8 +66,12 @@ const DialogContent = React.forwardRef<
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>
     </DialogPrimitive.Content>
-  </DialogPortal>
-));
+  );
+  return <DialogPortal>
+    <DialogOverlay />
+    {viewportSheet ? <div ref={frame} className="expense-dialog-frame">{content}</div> : content}
+  </DialogPortal>;
+});
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (

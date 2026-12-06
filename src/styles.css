@@ -165,6 +165,33 @@
 .micro-tickers span:last-child { color: var(--gold); }
 .logger-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .logger-actions button { min-width: 0; font-size: 12px; padding-inline: 9px; }
+/* Position the sheet in the visible viewport even when the mobile keyboard opens. */
+.expense-dialog-frame {
+  position: fixed;
+  inset-inline: 0;
+  top: var(--sheet-top, 0px);
+  height: 100vh;
+  height: var(--sheet-height, 100dvh);
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  pointer-events: none;
+  z-index: 50;
+}
+.expense-dialog-frame > .logger-modal {
+  position: relative;
+  inset: auto;
+  margin: 0;
+  max-height: calc(100% - 16px);
+  pointer-events: auto;
+  animation: none;
+  transform: none;
+  translate: none;
+}
+@media (max-width: 760px) {
+  .expense-dialog-frame { align-items: end; }
+  .expense-dialog-frame .search-wrap input { font-size: 16px; }
+}
 .logger-modal { gap: 12px; } .logger-modal .amount-display { padding: 4px 0; overflow-wrap: anywhere; font-size: 39px; }
 .logger-modal .keypad button { height: 43px; }
 .wealth-section { border-bottom: 1px solid var(--border); padding-bottom: 24px; }

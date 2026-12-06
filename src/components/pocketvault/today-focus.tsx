@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { choices, type FirstAction } from '@/lib/pocketvault/focus';
 import { dayKey, purchaseLabel, remaining, spentToday, type Wallet } from '@/lib/pocketvault/model';
-import { paydayEstimate } from '@/lib/pocketvault/payday';
+import { livePayday, paydayEstimate } from '@/lib/pocketvault/payday';
 import { entryName } from '@/lib/pocketvault/planner';
 
 function amount(currency: string, value: number) {
@@ -13,6 +13,8 @@ function focusSummary(wallet: Wallet) {
   if (focus === 'budget') {
     if (!payday) return 'Add your balance and upcoming bills to estimate a daily amount.';
     if (payday.payday <= dayKey()) return 'Your last plan has ended. Set your next payday.';
+    const live = livePayday(payday, wallet, dayKey());
+    if (live) return amount(payday.currency, live.estimate.daily) + ' per day until payday after logged spending and bills.';
     return amount(payday.currency, paydayEstimate(payday).daily) + ' per day in your plan as of ' + payday.asOf;
   }
   if (focus === 'goals') {

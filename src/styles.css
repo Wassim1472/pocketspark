@@ -141,7 +141,7 @@
  .bottom-dock { bottom: max(12px, env(safe-area-inset-bottom)); } .dock-button { height: 52px; }
  .summary-grid { gap: 8px; } .summary-item { padding: 15px 10px; } .summary-item strong { font-size: 25px; } .summary-item p { font-size: 10px; }
  .theme-grid { gap: 12px; } .theme-item { padding: 15px; } .theme-item h3 { font-size: 13px; } .theme-item p { font-size: 11px; }
- .logger-modal { top: auto; bottom: 0; transform: none; translate: -50% 0; max-height: 93dvh; border-radius: 12px 12px 0 0; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+ .logger-modal[data-state] { --tw-translate-x: 0 !important; --tw-translate-y: 0 !important; left: 0; right: 0; margin-inline: auto; top: auto; bottom: 0; animation: none !important; transform: none !important; translate: none !important; max-height: 93dvh; border-radius: 12px 12px 0 0; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
 }
 .ring-center .compact-balance { font-size: 34px; }
 .ring-center .compact-balance small { font-size: 19px; }

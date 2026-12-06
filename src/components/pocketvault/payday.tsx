@@ -1,22 +1,34 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { nextDay } from '@/lib/pocketvault/model';
-import { daysUntil, paydayEstimate, readPayday, type PaydayBill, type PaydayPlan } from '@/lib/pocketvault/payday';
+import { nextDay, type Wallet } from '@/lib/pocketvault/model';
+import { daysUntil, livePayday, paydayEstimate, readPayday, type PaydayBill, type PaydayPlan } from '@/lib/pocketvault/payday';
 
 function money(currency: string, amount: number) {
   return currency + ' ' + amount.toLocaleString(undefined, { maximumFractionDigits: 2 });
 }
 
-export function PaydayCard({ plan, today, edit }: { plan: PaydayPlan | null; today: string; edit: () => void }) {
+export function PaydayCard({ plan, today, edit, wallet, saveRefunds }: {
+  plan: PaydayPlan | null; today: string; edit: () => void; wallet?: Wallet; saveRefunds?: (amount: number) => void;
+}) {
   const days = plan && daysUntil(today, plan.payday);
-  const estimate = plan && paydayEstimate(plan);
+  const live = plan && wallet && livePayday(plan, wallet, today);
+  const estimate = live?.estimate ?? (plan && paydayEstimate(plan));
   const upcoming = (plan?.items ?? []).filter(bill => !bill.paid && plan && bill.due < plan.payday)
     .sort((a, b) => a.due.localeCompare(b.due));
   return <section className="plan-launch">
     <div><h2>{days === null ? 'Plan until payday' : days <= 0 ? 'Time for your next payday plan' : days === 1 ? '1 day until payday' : days + ' days until payday'}</h2>
       {plan && estimate && days !== null && days > 0
-        ? <><p>{money(plan.currency, estimate.daily)} per day in your plan · based on your balance on {plan.asOf}.</p>
+        ? <><p>{money(plan.currency, estimate.daily)} per day {live ? 'until payday after bills.' : 'in your saved plan.'}</p>
+            {live && plan.tracking ? <details className="my-2 text-sm"><summary className="cursor-pointer">How this is calculated</summary>
+              <p>Balance confirmed on {plan.asOf}: {money(plan.currency, plan.cash)}</p>
+              <p>Logged spending since confirmation: {money(plan.currency, live.spent)}</p>
+              <p>Refunds received: {money(plan.currency, plan.tracking.refunds)}</p>
+              <p>Estimated balance now: {money(plan.currency, live.cash)}</p>
+              <p>After reserving {money(plan.currency, live.reserved)} for bills, the rest is divided across {days} remaining {days === 1 ? 'day' : 'days'}, including today.</p>
+              {saveRefunds && <Refunds key={plan.asOf + plan.currency + plan.tracking.refunds}
+                currency={plan.currency} total={plan.tracking.refunds} save={saveRefunds} />}
+            </details> : <p>Balance dated {plan.asOf}. Confirm your current balance to track new spending.</p>}
             {estimate.shortfall > 0 && <p>Uncovered bills in this plan: {money(plan.currency, estimate.shortfall)}.</p>}</>
         : <p>{plan ? 'Enter your new payday and current balance.' : 'Estimate what you can spend each day after upcoming bills.'}</p>}
       {plan && upcoming.length > 0 && <ul className="mt-2 text-sm">{upcoming.map(bill =>
@@ -27,14 +39,31 @@ export function PaydayCard({ plan, today, edit }: { plan: PaydayPlan | null; tod
   </section>;
 }
 
-export function PaydayDialog({ plan, today, currency, save, close }: {
-  plan: PaydayPlan | null; today: string; currency: string; save: (value: PaydayPlan) => void; close: () => void;
+function Refunds({ currency, total, save }: { currency: string; total: number; save: (value: number) => void }) {
+  const [value, setValue] = useState(String(total));
+  const amount = Number(value);
+  return <form className="mt-3 space-y-2" onSubmit={event => {
+    event.preventDefault();
+    if (value.trim() && Number.isFinite(amount) && amount >= 0 && amount <= 1e12) save(amount);
+  }}>
+    <label className="form-label block">Total refunds received since confirmation ({currency})
+      <input className="form-input" type="number" min="0" max="1000000000000" step="0.01" required
+        value={value} onChange={event => setValue(event.target.value)} />
+    </label>
+    <p>Include refunds already received for purchases that are still in your spending history.</p>
+    <Button type="submit" variant="outline" disabled={amount === total || !value.trim()}>Update refund total</Button>
+  </form>;
+}
+
+export function PaydayDialog({ plan, today, currency, save, close, wallet }: {
+  plan: PaydayPlan | null; today: string; currency: string; save: (value: PaydayPlan) => void; close: () => void; wallet?: Wallet;
 }) {
   const [late, setLate] = useState(false);
   const current = plan?.asOf === today;
   const [date, setDate] = useState(plan && plan.payday > today ? plan.payday : '');
   const [unit, setUnit] = useState(plan?.currency ?? currency);
-  const [cash, setCash] = useState(current ? String(plan.cash) : '');
+  const live = plan && wallet && livePayday(plan, wallet, today);
+  const [cash, setCash] = useState(live ? String(live.cash) : current && !plan.tracking ? String(plan.cash) : '');
   const [bills, setBills] = useState(plan && plan.payday > today ? String(plan.bills) : '0');
   const [items, setItems] = useState(() => (plan?.items ?? []).map(bill => ({ ...bill, amount: String(bill.amount) })));
   const [confirmBalance, setConfirmBalance] = useState(false);
@@ -85,7 +114,7 @@ export function PaydayDialog({ plan, today, currency, save, close }: {
         </fieldset>
         <div aria-live="polite">{draft && estimate && <p>Estimated daily spending: <strong>{money(draft.currency, estimate.daily)}</strong> through the day before payday.
           {estimate.shortfall > 0 && ' Your bills exceed your available money by ' + money(draft.currency, estimate.shortfall) + '.'}</p>}</div>
-        <p className="text-xs text-muted-foreground">Update the balance and unpaid bills when they change. Logged expenses are tracked separately.</p>
+        <p className="text-xs text-muted-foreground">Confirm the balance you have now. New expenses in this currency update the plan automatically. Enter any spending already reflected in this balance before confirming it.</p>
         <Button type="submit" variant="vault" disabled={!draft}>Save payday plan</Button>
         <Button type="button" variant="ghost" onClick={close}>{plan ? 'Cancel' : 'Skip for now'}</Button>
       </form>
